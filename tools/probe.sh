@@ -24,13 +24,19 @@ done
 
 echo >> "$OUT"
 
-grep -vE '^\s*(#|$)' tools/probe.txt | while IFS= read -r pattern; do
+while IFS= read -r pattern; do
+  case "$pattern" in
+    ""|"#"*) continue ;;
+  esac
   echo "=== $pattern ===" >> "$OUT"
-  if ! grep -rInE --include='*.java' "$pattern" "$WORK" 2>/dev/null | head -n 14 >> "$OUT"; then
+  matches=$(grep -rInE --include='*.java' "$pattern" "$WORK" 2>/dev/null | head -n 14)
+  if [ -n "$matches" ]; then
+    printf '%s\n' "$matches" >> "$OUT"
+  else
     echo "(no match)" >> "$OUT"
   fi
   echo >> "$OUT"
-done
+done < tools/probe.txt
 
 echo "--- client source tree (net/minecraft/client) ---" >> "$OUT"
 find "$WORK/net/minecraft/client" -name '*.java' 2>/dev/null | sed "s|$WORK/||" | sort >> "$OUT"

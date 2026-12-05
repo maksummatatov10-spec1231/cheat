@@ -1,27 +1,15 @@
 # Regexes probed against decompiled Minecraft 26.3 sources (one per line, # = comment)
-class EditBox
-class ServerData
-interface Screen
-class Gui$
-public boolean isSprinting
-getViewBob
-isHidden
-public int getFps
-public .*gamma\(\)
-void setScreen|Screen screen\(\)|.*setScreenAndShow
-class KeyEvent|class MouseButtonEvent|class CharacterEvent
-getDisplayName
-class HudElementRegistry
-class ItemStack
-getDamageValue
-getMaxDamage
-setGlowingTag
-isCurrentlyGlowing
-class LocalPlayer
-class Player
-public void sendOverlayMessage|sendSystemMessage
-blockPosition\(\)
+class Gui$|class GuiScreen
+public void setScreen|void setScreen\(
+Screen screen\(\)|getScreen\(\)|screen\(\) \{
+class KeyEvent
+public int key\(\)|getKey\(\)
+sendOverlayMessage
 guiWidth\(\)|guiHeight\(\)
-class AbstractSliderButton
-class Button
-extractRenderState
+class ContainerScreen|class AbstractContainerScreen
+public ItemStack getItem\(|getMainHandItem
+class LivingEntity
+getName\(\)|\.getName
+class Font|StringSplitter
+class ChatFormatting
+ARGB\.|class ARGB
