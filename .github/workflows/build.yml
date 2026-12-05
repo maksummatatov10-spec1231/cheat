@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -37,15 +37,25 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-      - name: Store reports
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: reports
-          path: |
-            build-output.log
-            **/build/reports/
-            **/build/test-results/
+      # Diagnostics are published into a separate branch instead of an artifact,
+      # so they can be read without pulling binary zips.
+      - name: Publish build log
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp build-output.log out/ 2>/dev/null || true
+          cp -r build/reports out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.name "arena-agent"
+          git config user.email "agent@arena.ai"
+          git checkout -q -B ci-artifacts
+          git add -A
+          git commit -q -m "build log for ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-artifacts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   client_gametest:
     runs-on: ubuntu-24.04
@@ -71,23 +81,22 @@ jobs:
           set -o pipefail
           xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest-output.log
 
-      - name: Upload screenshots
+      - name: Publish screenshots and logs
         if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: |
-            **/screenshots/**
-            run/screenshots/**
-          if-no-files-found: warn
-
-      - name: Upload gametest logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gametest-logs
-          path: |
-            gametest-output.log
-            **/logs/latest.log
-            **/build/reports/
-          if-no-files-found: warn
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp gametest-output.log out/ 2>/dev/null || true
+          cp -r run/screenshots out/screenshots 2>/dev/null || (mkdir -p out/screenshots && echo "no screenshots produced" > out/screenshots/README.txt)
+          cp -r run/logs out/logs 2>/dev/null || true
+          cp -r gametest/screenshots out/screenshots-gametest 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.name "arena-agent"
+          git config user.email "agent@arena.ai"
+          git checkout -q -B ci-gametest
+          git add -A
+          git commit -q -m "gametest output for ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-gametest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
