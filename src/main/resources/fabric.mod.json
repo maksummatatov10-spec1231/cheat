@@ -15,7 +15,7 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": [
-			"ru.arena.educlient.client.EduClient"
+			"ru.arena.educlient.client.EduClientClient"
 		]
 	},
 	"depends": {
