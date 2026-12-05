@@ -37,25 +37,13 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-      # Diagnostics are published into a separate branch instead of an artifact,
-      # so they can be read without pulling binary zips.
-      - name: Publish build log
+      - name: Publish build logs
         if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p out
-          cp build-output.log out/ 2>/dev/null || true
-          cp -r build/reports out/ 2>/dev/null || true
-          cd out
-          git init -q
-          git config user.name "arena-agent"
-          git config user.email "agent@arena.ai"
-          git checkout -q -B ci-artifacts
-          git add -A
-          git commit -q -m "build log for ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-artifacts
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build-output.log
+          if-no-files-found: warn
 
   client_gametest:
     runs-on: ubuntu-24.04
@@ -85,25 +73,20 @@ jobs:
           set -o pipefail
           xvfb-run -a -s "-screen 0 1280x720x24 -extension GLX +render" ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest-output.log
 
-      - name: Publish screenshots and logs
+      - name: Upload screenshots
         if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p out
-          cp gametest-output.log out/ 2>/dev/null || true
-          mkdir -p out/screenshots
-          # The client gametest run dir is build/run/clientGameTest; collect every PNG anywhere.
-          find . -path ./.git -prune -o -type f -name '*.png' -path '*screenshot*' -print -exec cp {} out/screenshots/ \; || true
-          ls -la out/screenshots
-          if [ -z "$(ls -A out/screenshots)" ]; then echo "no screenshots produced" > out/screenshots/README.txt; fi
-          find . -path ./.git -prune -o -type f -name 'latest.log' -print -exec cp {} out/ \; || true
-          cd out
-          git init -q
-          git config user.name "arena-agent"
-          git config user.email "agent@arena.ai"
-          git checkout -q -B ci-gametest
-          git add -A
-          git commit -q -m "gametest output for ${GITHUB_SHA}" || true
-          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-gametest
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: '**/screenshots/**'
+          if-no-files-found: warn
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gametest-logs
+          path: |
+            gametest-output.log
+            **/logs/latest.log
+          if-no-files-found: warn

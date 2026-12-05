@@ -11,7 +11,7 @@ import ru.arena.educlient.client.module.ModuleCategory;
 /** Shows which server you are on. */
 public class ServerModule extends HudModule {
 	public ServerModule() {
-		super("Server", "Shows the address of the server you are playing on.", ModuleCategory.HUD, BOTTOM_RIGHT, -4, -14);
+		super("Server", "Shows the address of the server you are playing on.", ModuleCategory.HUD, BOTTOM_RIGHT, -4, -26);
 	}
 
 	@Override

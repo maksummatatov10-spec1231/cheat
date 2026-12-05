@@ -59,8 +59,10 @@ public final class ModuleHud {
 			return;
 		}
 
-		graphics.text(client.font, EduClient.MOD_NAME + " " + EduClient.TARGET_MC, 4, 2, 0xFF55FFFF, true);
+		String watermark = EduClient.MOD_NAME + " " + EduClient.TARGET_MC;
+		graphics.text(client.font, watermark, graphics.guiWidth() - 4 - client.font.width(watermark), 2, 0xFF55FFFF, true);
 
+		// Array list of active modules, top-right under the watermark.
 		int y = 14;
 
 		for (Module module : ModuleManager.all()) {
@@ -71,7 +73,7 @@ public final class ModuleHud {
 			String name = module.name();
 
 			if (!(module instanceof HudModule)) {
-				graphics.text(client.font, name, 4, y, 0xFF55FF55, true);
+				graphics.text(client.font, name, graphics.guiWidth() - 4 - client.font.width(name), y, 0xFF55FF55, true);
 				y += 10;
 			}
 		}

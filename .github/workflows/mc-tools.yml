@@ -1,0 +1,70 @@
+name: mc-tools
+
+# On-demand maintenance tasks, triggered with:
+#   gh workflow run mc-tools.yml -f task=decompile
+# Each task produces an artifact, so it can be downloaded from the Actions tab.
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task to run"
+        type: choice
+        options:
+          - decompile
+          - client
+        default: decompile
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decompile Minecraft 26.3 sources
+        if: ${{ inputs.task == 'decompile' }}
+        run: ./gradlew genSources --stacktrace
+
+      - name: Package decompiled sources
+        if: ${{ inputs.task == 'decompile' }}
+        run: |
+          mkdir -p out
+          find ~/.gradle -name '*sources*.jar' -path '*minecraft*' -exec cp {} out/ \;
+          ls -la out
+
+      - name: Install software rendering
+        if: ${{ inputs.task == 'client' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri
+
+      - name: Launch plain client (no gametest) for 60s
+        if: ${{ inputs.task == 'client' }}
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -o pipefail
+          timeout 90 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient --stacktrace 2>&1 | tee client.log || true
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.task }}-output
+          path: |
+            out/**
+            client.log
+            run/screenshots/**
+            **/screenshots/**
+          if-no-files-found: warn

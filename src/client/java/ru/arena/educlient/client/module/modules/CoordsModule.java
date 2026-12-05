@@ -11,7 +11,7 @@ import ru.arena.educlient.client.module.ModuleCategory;
 /** Block coordinates and dimension, in the bottom-left corner. */
 public class CoordsModule extends HudModule {
 	public CoordsModule() {
-		super("Coords", "Shows your block coordinates and dimension.", ModuleCategory.HUD, BOTTOM_LEFT, 4, -14);
+		super("Coords", "Shows your block coordinates and dimension.", ModuleCategory.HUD, BOTTOM_LEFT, 4, -26);
 	}
 
 	@Override
