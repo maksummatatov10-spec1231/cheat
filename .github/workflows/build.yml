@@ -91,9 +91,12 @@ jobs:
           set -euo pipefail
           mkdir -p out
           cp gametest-output.log out/ 2>/dev/null || true
-          cp -r run/screenshots out/screenshots 2>/dev/null || (mkdir -p out/screenshots && echo "no screenshots produced" > out/screenshots/README.txt)
-          cp -r run/logs out/logs 2>/dev/null || true
-          cp -r gametest/screenshots out/screenshots-gametest 2>/dev/null || true
+          mkdir -p out/screenshots
+          # The client gametest run dir is build/run/clientGameTest; collect every PNG anywhere.
+          find . -path ./.git -prune -o -type f -name '*.png' -path '*screenshot*' -print -exec cp {} out/screenshots/ \; || true
+          ls -la out/screenshots
+          if [ -z "$(ls -A out/screenshots)" ]; then echo "no screenshots produced" > out/screenshots/README.txt; fi
+          find . -path ./.git -prune -o -type f -name 'latest.log' -print -exec cp {} out/ \; || true
           cd out
           git init -q
           git config user.name "arena-agent"
