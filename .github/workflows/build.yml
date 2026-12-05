@@ -97,6 +97,27 @@ jobs:
             **/logs/latest.log
           if-no-files-found: warn
 
+      # Also publish to a dedicated branch: this is how screenshots are reviewed
+      # from environments that cannot download Actions artifacts.
+      - name: Publish screenshots to ci-gametest
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out/screenshots
+          find . -path ./.git -prune -o -type f -name '*.png' -path '*screenshot*' -print -exec cp {} out/screenshots/ \; || true
+          cp gametest-output.log out/ 2>/dev/null || true
+          if [ -z "$(ls -A out/screenshots)" ]; then echo "no screenshots" > out/screenshots/README.txt; fi
+          cd out
+          git init -q
+          git config user.name "arena-agent"
+          git config user.email "agent@arena.ai"
+          git checkout -q -B ci-gametest
+          git add -A
+          git commit -q -m "gametest output for ${GITHUB_SHA}" || true
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-gametest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   # Ground truth for the Minecraft 26.3 API: decompile the game and grep it.
   # The result is a small text file, published on the ci-artifacts branch.
   probe:

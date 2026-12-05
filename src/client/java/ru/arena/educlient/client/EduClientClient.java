@@ -63,6 +63,11 @@ public class EduClientClient implements ClientModInitializer {
 		EduClient.LOGGER.info("{} {} initialised (Minecraft {})", EduClient.MOD_NAME, "1.0.0", EduClient.TARGET_MC);
 	}
 
+	/** Exposed for the client gametest, which presses the real "open menu" bind. */
+	public static KeyMapping openKey() {
+		return openClickGui;
+	}
+
 	private void registerModules() {
 		ModuleManager.register(new ClickGuiModule());
 		ModuleManager.register(new HudModuleToggle());

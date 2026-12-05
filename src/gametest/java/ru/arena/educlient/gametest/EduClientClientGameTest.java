@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 
+import ru.arena.educlient.client.EduClientClient;
 import ru.arena.educlient.client.gui.ClickGuiScreen;
 import ru.arena.educlient.client.module.Module;
 import ru.arena.educlient.client.module.ModuleManager;
@@ -37,9 +38,17 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 			context.waitTicks(10);
 			context.takeScreenshot("educlient-ingame-hud");
 
-			context.runOnClient(client -> client.gui.setScreen(new ClickGuiScreen()));
-			context.waitTick();
+			// Press the real key bind (Right Shift by default) to prove the menu opens
+			// through the normal input path, not just by calling setScreen().
+			context.getInput().pressKey(EduClientClient.openKey());
+			context.waitTicks(2);
 			context.takeScreenshot("educlient-clickgui");
+
+			boolean opened = context.computeOnClient(client -> client.gui.screen() instanceof ClickGuiScreen);
+
+			if (!opened) {
+				throw new AssertionError("ClickGUI did not open from the Right Shift key bind");
+			}
 
 			Module freeCam = ModuleManager.byName("FreeCam");
 

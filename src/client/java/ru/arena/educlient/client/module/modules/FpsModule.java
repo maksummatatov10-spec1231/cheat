@@ -10,7 +10,7 @@ import ru.arena.educlient.client.module.ModuleCategory;
 /** Top-left FPS counter. */
 public class FpsModule extends HudModule {
 	public FpsModule() {
-		super("FPS", "Shows the current frame rate in the top-left corner.", ModuleCategory.HUD, TOP_LEFT, 4, 4);
+		super("FPS", "Shows the current frame rate in the top-left corner.", ModuleCategory.HUD, TOP_LEFT, 4, 16);
 	}
 
 	@Override
