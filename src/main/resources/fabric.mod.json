@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "educlient",
+	"version": "${version}",
+	"name": "EduClient",
+	"description": "Educational Fabric client for Minecraft 26.3: module system, HUD, config screen and automated client gametests with screenshots. Harmless modules only (no combat, movement or automation cheats).",
+	"authors": [
+		"EduClient contributors"
+	],
+	"contact": {
+		"homepage": "https://fabricmc.net/"
+	},
+	"license": "MIT",
+	"icon": "assets/educlient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"ru.arena.educlient.client.EduClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": ">=0.169.0"
+	}
+}

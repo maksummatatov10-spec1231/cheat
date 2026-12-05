@@ -1,0 +1,29 @@
+# gradle
+.gradle/
+build/
+out/
+classes/
+
+# ide
+.idea/
+*.iml
+.vscode/
+.settings/
+bin/
+.classpath
+.project
+
+# fabric
+run/
+
+# generated screenshots / artifacts
+screenshots/
+
+# java
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+
+# os
+*.DS_Store
