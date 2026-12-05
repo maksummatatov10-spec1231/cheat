@@ -1,30 +1,39 @@
 #!/usr/bin/env bash
-# Decompiled-source probe: grep the Minecraft 26.3 sources Loom produced.
-# Output: build/api-probe.txt (small, committed to the ci-artifacts branch by CI).
+# Decompiled-source probe: greps the Minecraft 26.3 sources Loom produced.
+# 26.x ships split jars (minecraft-common + minecraft-client + minecraft-server),
+# so every sources jar is unpacked before searching.
+# Output: build/api-probe.txt (published on the ci-artifacts branch by CI).
 set -uo pipefail
 
-SRC=$(find .gradle build ~/.gradle -path '*minecraft*sources*.jar' 2>/dev/null | head -1)
 OUT=build/api-probe.txt
-REPORT=$(mktemp -d)
+WORK=$(mktemp -d)
 
-if [ -z "$SRC" ]; then
+mapfile -t JARS < <(find .gradle ~/.gradle -name 'minecraft-*-sources.jar' 2>/dev/null | sort -u)
+
+if [ ${#JARS[@]} -eq 0 ]; then
   echo "No decompiled Minecraft sources jar found." > "$OUT"
   exit 0
 fi
 
-echo "sources: $SRC" > "$OUT"
-echo >> "$OUT"
+printf 'sources jars:\n' > "$OUT"
+printf '  %s\n' "${JARS[@]}" >> "$OUT"
 
-unzip -q -o "$SRC" -d "$REPORT"
+for jar in "${JARS[@]}"; do
+  unzip -q -o "$jar" -d "$WORK"
+done
+
+echo >> "$OUT"
 
 grep -vE '^\s*(#|$)' tools/probe.txt | while IFS= read -r pattern; do
   echo "=== $pattern ===" >> "$OUT"
-  grep -rInE --include='*.java' "$pattern" "$REPORT" 2>/dev/null | head -n 12 >> "$OUT" || echo "(no match)" >> "$OUT"
+  if ! grep -rInE --include='*.java' "$pattern" "$WORK" 2>/dev/null | head -n 14 >> "$OUT"; then
+    echo "(no match)" >> "$OUT"
+  fi
   echo >> "$OUT"
 done
 
-echo "--- sources file list ---" >> "$OUT"
-find "$REPORT" -name '*.java' | sed "s|$REPORT/||" | sort | head -n 8000 >> "$OUT"
+echo "--- client source tree (net/minecraft/client) ---" >> "$OUT"
+find "$WORK/net/minecraft/client" -name '*.java' 2>/dev/null | sed "s|$WORK/||" | sort >> "$OUT"
 
-rm -rf "$REPORT"
+rm -rf "$WORK"
 echo "probe written to $OUT"

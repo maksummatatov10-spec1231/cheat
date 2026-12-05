@@ -1,12 +1,27 @@
 # Regexes probed against decompiled Minecraft 26.3 sources (one per line, # = comment)
-package net\.minecraft\.client\.player\.LocalPlayer;
+class EditBox
+class ServerData
+interface Screen
+class Gui$
 public boolean isSprinting
-public float getViewBob
-net\.minecraft\.client\.Gui;.*isHidden
-net\.minecraft\.client\.Minecraft;.*getFps
-public .*options\.gamma
-net\.minecraft\.world\.entity\.Entity;.*setGlowingTag|isCurrentlyGlowing
-class ItemStack|record ItemStack|public .*getDamageValue|getMaxDamage
-net\.minecraft\.client\.gui\.components\.EditBox
-net\.minecraft\.client\.multiplayer\.ServerData
-net\.minecraft\.world\.entity\.player\.Player
+getViewBob
+isHidden
+public int getFps
+public .*gamma\(\)
+void setScreen|Screen screen\(\)|.*setScreenAndShow
+class KeyEvent|class MouseButtonEvent|class CharacterEvent
+getDisplayName
+class HudElementRegistry
+class ItemStack
+getDamageValue
+getMaxDamage
+setGlowingTag
+isCurrentlyGlowing
+class LocalPlayer
+class Player
+public void sendOverlayMessage|sendSystemMessage
+blockPosition\(\)
+guiWidth\(\)|guiHeight\(\)
+class AbstractSliderButton
+class Button
+extractRenderState
