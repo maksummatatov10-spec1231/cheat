@@ -1,7 +1,5 @@
 package ru.arena.educlient.gametest;
 
-import net.minecraft.client.Minecraft;
-
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
@@ -55,7 +53,5 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.gui.setScreen(null));
 			context.waitTick();
 		}
-
-		Minecraft.getInstance().getFps();
 	}
 }
