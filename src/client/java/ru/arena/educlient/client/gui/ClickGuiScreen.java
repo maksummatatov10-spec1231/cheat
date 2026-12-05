@@ -163,7 +163,7 @@ public class ClickGuiScreen extends Screen {
 		boolean listening = bindingModule == selected;
 		String bindLabel = listening
 				? "Press a key..."
-				: "Bind: " + (selected.key() == -1 ? "none" : InputConstants.getKey(selected.key(), 0).getDisplayName().getString());
+				: "Bind: " + (selected.key() == -1 ? "none" : keyLabel(selected));
 
 		Button bind = Button.builder(Component.literal(bindLabel), button -> {
 					bindingModule = listening ? null : selected;
@@ -189,6 +189,11 @@ public class ClickGuiScreen extends Screen {
 			addDynamic(control);
 			y += 18;
 		}
+	}
+
+	private String keyLabel(Module module) {
+		String name = InputConstants.Type.KEYBOARD.getOrCreate(module.key()).getDisplayName().getString();
+		return module.keyIsMouse() ? "Mouse " + module.key() : name;
 	}
 
 	private Component rowLabel(Module module) {

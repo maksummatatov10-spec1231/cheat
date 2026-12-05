@@ -81,13 +81,12 @@ public class EduClientClient implements ClientModInitializer {
 
 	private void onEndTick(Minecraft client) {
 		while (openClickGui.consumeClick()) {
-			if (client.player == null || client.screen != null) {
+			// Only open in-game and never over another screen (chat, inventory...).
+			if (client.player == null || client.gui.screen() != null) {
 				continue;
 			}
 
-			if (client.gui.setScreen(new ClickGuiScreen())) {
-				EduClient.LOGGER.debug("ClickGUI opened");
-			}
+			client.gui.setScreen(new ClickGuiScreen());
 		}
 
 		if (ModuleManager.byName("PlayerESP") instanceof PlayerEspModule esp && esp.isEnabled()) {
