@@ -12,7 +12,12 @@ base {
 }
 
 repositories {
-	// Loom adds Minecraft / Fabric repositories automatically.
+	// Loom adds Minecraft / Fabric repositories automatically; this mirror replaces
+	// Maven Central, which rate-limits shared CI IPs with HTTP 429.
+	maven {
+		name = 'MavenCentralMirror'
+		url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+	}
 }
 
 loom {

@@ -4,7 +4,12 @@ pluginManagement {
 			name = 'Fabric'
 			url = 'https://maven.fabricmc.net/'
 		}
-		mavenCentral()
+		// Google's Maven Central mirror: the canonical repo.maven.apache.org
+		// frequently answers 429 on shared CI runners.
+		maven {
+			name = 'MavenCentralMirror'
+			url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+		}
 		gradlePluginPortal()
 	}
 }
