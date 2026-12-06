@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public class ClickGuiScreen extends Screen {
 	// Layout in GUI units. 26.3's GUI grid is 320x240, so these stay small.
-	private static final int PANEL_W = 150;
+	private static final int PANEL_W = 122;
 	private static final int HEADER_H = 18;
 	private static final int ROW_H = 14;
 	private static final int SETTING_H = 15;
@@ -131,7 +131,7 @@ public class ClickGuiScreen extends Screen {
 		});
 
 		if (panels.isEmpty()) {
-			int gap = 6;
+			int gap = 4;
 			int total = PANEL_W * 3 + gap * 2;
 			int startX = Math.max(4, (this.width - total) / 2);
 
@@ -159,7 +159,7 @@ public class ClickGuiScreen extends Screen {
 		String needle = filter.trim().toLowerCase(Locale.ROOT);
 
 		for (PanelState panel : panels) {
-			int top = panel.y + HEADER_H + 1;
+			int top = panel.y + HEADER_H + 3;
 
 			for (Module module : ModuleManager.byCategory(panel.category)) {
 				if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)) {
@@ -239,14 +239,14 @@ public class ClickGuiScreen extends Screen {
 		graphics.fill(x, panel.y, x + width, panel.y + HEADER_H, BASE_90);
 		graphics.fill(x, panel.y + HEADER_H - 2, x + width, panel.y + HEADER_H, ACCENT);
 		graphics.text(this.font, categoryName(panel.category), x + 8, panel.y + 5, TEXT, true);
-		graphics.text(this.font, "v", x + width - 12, panel.y + 5, TEXT_DIM, true);
+		graphics.text(this.font, "x", x + width - 12, panel.y + 5, TEXT_DIM, true);
 
 		// Body background.
-		int bodyTop = panel.y + HEADER_H;
+		int bodyTop = panel.y + HEADER_H + 1;
 		int bodyBottom = panel.y + HEADER_H + Math.max(rowsHeight(panel), 20);
 		graphics.fill(x, bodyTop, x + width, bodyBottom, BASE_80);
 
-		int rowTop = panel.y + HEADER_H + 1 - panel.scroll;
+		int rowTop = panel.y + HEADER_H + 3 - panel.scroll;
 		panel.top = rowTop;
 		int visibleBottom = this.height - 16;
 
@@ -473,7 +473,7 @@ public class ClickGuiScreen extends Screen {
 			graphics.fill(cellX, paletteY, cellX + cellW, paletteY + 8, 0xFF000000 | ColorEditor.PALETTE[i]);
 		}
 
-		graphics.text(this.font, "LMB pick, drag = swatch, ESC close", px + 6, py + ColorEditor.HEIGHT - 10, TEXT_DIM, true);
+		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT + 2, TEXT_DIM, true);
 	}
 
 	// ------------------------------------------------------------------
