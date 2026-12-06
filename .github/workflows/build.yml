@@ -122,7 +122,16 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1280x720x24 -extension GLX +render" ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest-output.log
+          # Maven Central 429s hit this job as well; a retry is cheaper than a red run.
+          run_cmd="xvfb-run -a -s \"-screen 0 1280x720x24 -extension GLX +render\" ./gradlew runClientGameTest --stacktrace"
+          for attempt in 1 2 3; do
+            echo "=== gametest attempt ${attempt} ===" | tee -a gametest-output.log
+            if eval "${run_cmd}" 2>&1 | tee -a gametest-output.log | grep -q "BUILD SUCCESSFUL"; then
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
 
       - name: Upload screenshots
         if: always()
