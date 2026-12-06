@@ -36,7 +36,7 @@ public class ClickGuiScreen extends Screen {
 	private static final int HEADER_H = 18;
 	private static final int ROW_H = 14;
 	private static final int SETTING_H = 15;
-	private static final int TAB_H = 16;
+	private static final int TAB_H = 18;
 
 	/** LiquidBounce theme tokens (src-theme/src/colors.scss). */
 	private static final int ACCENT = 0xFF4677FF;
@@ -122,7 +122,7 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	protected void init() {
-		this.searchBox = this.addRenderableWidget(new EditBox(this.font, (this.width - 140) / 2, 6, 140, 14,
+		this.searchBox = this.addRenderableWidget(new EditBox(this.font, (this.width - 120) / 2, 22, 120, 13,
 				Component.literal("Search")));
 		this.searchBox.setValue(filter);
 		this.searchBox.setResponder(value -> {
@@ -140,7 +140,7 @@ public class ClickGuiScreen extends Screen {
 					PanelState panel = new PanelState();
 					panel.category = category;
 					panel.x = startX;
-					panel.y = 46;
+					panel.y = 40;
 					startX += PANEL_W + gap;
 					panels.add(panel);
 				}
@@ -209,7 +209,7 @@ public class ClickGuiScreen extends Screen {
 		}
 
 		int x = (this.width - contentWidth) / 2 - 4;
-		int y = 2;
+		int y = 1;
 		int height = TAB_H;
 		graphics.fill(x, y, x + contentWidth + 8, y + height, BASE_90);
 		graphics.fill(x, y + height - 1, x + contentWidth + 8, y + height, ACCENT);
@@ -226,7 +226,7 @@ public class ClickGuiScreen extends Screen {
 			}
 
 			int textColor = i == activeTab ? TEXT : (hovered ? TEXT : TEXT_DIM);
-			graphics.text(this.font, tab, x + 9, y + 4, textColor, true);
+			graphics.text(this.font, tab, x + 9, y + 5, textColor, true);
 			x += width;
 		}
 	}
@@ -243,7 +243,7 @@ public class ClickGuiScreen extends Screen {
 
 		// Body background.
 		int bodyTop = panel.y + HEADER_H + 1;
-		int bodyBottom = panel.y + HEADER_H + Math.max(rowsHeight(panel), 20);
+		int bodyBottom = panel.y + HEADER_H + Math.max(rowsHeight(panel) + 5, 22);
 		graphics.fill(x, bodyTop, x + width, bodyBottom, BASE_80);
 
 		int rowTop = panel.y + HEADER_H + 3 - panel.scroll;
@@ -498,7 +498,7 @@ public class ClickGuiScreen extends Screen {
 
 		int tabX = (this.width - tabWidth) / 2 - 4;
 
-		if (mouseY >= 2 && mouseY < 2 + TAB_H) {
+		if (mouseY >= 1 && mouseY < 1 + TAB_H) {
 			int cursor = tabX;
 
 			for (int i = 0; i < TAB_NAMES.length; i++) {
