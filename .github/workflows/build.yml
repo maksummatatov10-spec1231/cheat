@@ -74,6 +74,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      # Publish a GitHub Release with the jar and the docs. Actions runners can
+      # reach uploads.github.com, which the development sandbox cannot.
+      - name: Publish release
+        if: success() && github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          tag="nightly-${GITHUB_RUN_NUMBER}"
+          gh release delete "${tag}" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "${tag}" build/libs/*.jar docs/screenshots/*.png \
+            --title "EduClient build ${GITHUB_RUN_NUMBER} (MC 26.3)" \
+            --notes "Automated build from ${GITHUB_SHA:0:7}. Contains the mod jar and the in-game screenshots."
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   client_gametest:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.task == 'build' }}
     runs-on: ubuntu-24.04
