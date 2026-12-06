@@ -3,7 +3,7 @@ package ru.arena.educlient.client.module.modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 
 import ru.arena.educlient.client.combat.AttackTimer;
@@ -46,7 +46,7 @@ public class KillAuraModule extends CombatModule {
 			return;
 		}
 
-		Player player = client.player;
+		LocalPlayer player = client.player;
 		refreshTimer(minCps.getInt(), maxCps.getInt());
 
 		List<LivingEntity> targets = targets(client);
@@ -87,13 +87,13 @@ public class KillAuraModule extends CombatModule {
 		wasSprinting = player.isSprinting();
 
 		if (swingBefore.get()) {
-			player.swing(InteractionHand.MAIN_HAND);
+			swingArm(client, player);
 		}
 
-		client.multiPlayerGameMode.attack(player, target);
+		attack(client, player, target);
 
 		if (!swingBefore.get()) {
-			player.swing(InteractionHand.MAIN_HAND);
+			swingArm(client, player);
 		}
 
 		if (keepSprint.get() && wasSprinting) {

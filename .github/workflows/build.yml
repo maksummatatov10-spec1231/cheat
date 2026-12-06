@@ -183,7 +183,16 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Decompile Minecraft
-        run: ./gradlew genSources --stacktrace
+        run: |
+          # Same transient 429 as the build job: retry before giving up.
+          for attempt in 1 2 3; do
+            echo "=== genSources attempt ${attempt} ==="
+            if ./gradlew genSources --stacktrace; then
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
 
       - name: Extract API probe report
         run: ./tools/probe.sh

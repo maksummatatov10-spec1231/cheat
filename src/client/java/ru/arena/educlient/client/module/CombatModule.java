@@ -82,6 +82,25 @@ public abstract class CombatModule extends Module {
 		rotation.reset();
 	}
 
+	/**
+	 * Places one attack. Kept in one place so the 26.3 call chain (interaction
+	 * manager + fall-distance bookkeeping) only has to be right once.
+	 */
+	protected void attack(Minecraft client, LocalPlayer player, LivingEntity target) {
+		net.minecraft.client.multiplayer.MultiPlayerGameMode gameMode = client.gameMode();
+
+		if (gameMode == null) {
+			return;
+		}
+
+		gameMode.attack(player, target);
+	}
+
+	/** Swings the main hand, falling back to the attack key animation. */
+	protected void swingArm(Minecraft client, LocalPlayer player) {
+		player.swing(InteractionHand.MAIN_HAND);
+	}
+
 	/** Guard used by every combat module before it touches the world. */
 	protected boolean allowedHere(Minecraft client) {
 		return client.player != null && client.level != null && client.isLocalServer();

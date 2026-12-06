@@ -3,7 +3,7 @@ package ru.arena.educlient.client.module.modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.player.LocalPlayer;
 
 import ru.arena.educlient.client.combat.RotationController;
 import ru.arena.educlient.client.config.BoolSetting;
@@ -31,7 +31,7 @@ public class TriggerBotModule extends CombatModule {
 			return;
 		}
 
-		Player player = client.player;
+		LocalPlayer player = client.player;
 		refreshTimer(8, 12);
 
 		LivingEntity target = crosshairTarget(client);
@@ -61,10 +61,10 @@ public class TriggerBotModule extends CombatModule {
 		}
 
 		if (swing.get()) {
-			player.swing(InteractionHand.MAIN_HAND);
+			swingArm(client, player);
 		}
 
-		client.multiPlayerGameMode.attack(player, target);
+		attack(client, player, target);
 		timer.onClick();
 	}
 

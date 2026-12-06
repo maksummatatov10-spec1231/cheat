@@ -3,7 +3,7 @@ package ru.arena.educlient.client.module.modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.client.player.LocalPlayer;
 
 import ru.arena.educlient.client.combat.RotationController;
 import ru.arena.educlient.client.config.BoolSetting;
@@ -32,7 +32,7 @@ public class MaceAuraModule extends CombatModule {
 			return;
 		}
 
-		Player player = client.player;
+		LocalPlayer player = client.player;
 
 		if (requireMace.get() && !player.getMainHandItem().getItem().toString().contains("mace")) {
 			return;
@@ -62,8 +62,8 @@ public class MaceAuraModule extends CombatModule {
 			return;
 		}
 
-		player.swing(InteractionHand.MAIN_HAND);
-		client.multiPlayerGameMode.attack(player, target);
+		swingArm(client, player);
+		attack(client, player, target);
 		timer.onClick();
 	}
 }
