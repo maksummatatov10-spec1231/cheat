@@ -109,7 +109,7 @@ public class ClickGuiScreen extends Screen {
 
 		for (Setting<?> setting : module.settings()) {
 			if (setting instanceof ColorSetting color && setting.id().equals(settingId)) {
-				openPicker(color, this.width / 2 - 48, this.height / 2 - 60);
+				openPicker(color);
 				return;
 			}
 		}
@@ -421,7 +421,7 @@ public class ClickGuiScreen extends Screen {
 
 		// Drop shadow, panel, accent header.
 		graphics.fill(px - 1, py - 1, px + ColorEditor.WIDTH + 1, py + ColorEditor.HEIGHT + 1, BASE_50);
-		graphics.fill(px, py, px + ColorEditor.WIDTH, py + ColorEditor.HEIGHT, 0xF2000000);
+		graphics.fill(px, py, px + ColorEditor.WIDTH, py + ColorEditor.HEIGHT, 0xFF0B0B0B);
 		graphics.fill(px, py, px + ColorEditor.WIDTH, py + 12, ACCENT);
 		graphics.text(this.font, "Colour", px + 6, py + 3, TEXT, true);
 		String hex = pickerSetting.hex();
@@ -470,7 +470,7 @@ public class ClickGuiScreen extends Screen {
 		outline(graphics, svX, previewY, 30, 10, 0x66FFFFFF);
 
 		// Palette row: quick picks under the preview.
-		int paletteY = previewY + 14;
+		int paletteY = previewY + 13;
 		int cellW = 10;
 		int count = ColorEditor.PALETTE.length;
 
@@ -480,8 +480,8 @@ public class ClickGuiScreen extends Screen {
 		}
 
 		String rgb = "R " + pickerSetting.red() + "  G " + pickerSetting.green() + "  B " + pickerSetting.blue();
-		graphics.text(this.font, rgb, px + 6, py + ColorEditor.HEIGHT + 2, TEXT_DIM, true);
-		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT + 12, TEXT_DIM, true);
+		graphics.text(this.font, rgb, px + 6, py + ColorEditor.HEIGHT - 22, TEXT_DIM, true);
+		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT - 11, TEXT_DIM, true);
 	}
 
 	/** Hover tooltip with the module description, like LiquidBounce's description box. */
@@ -639,7 +639,7 @@ public class ClickGuiScreen extends Screen {
 		for (Setting<?> setting : row.module.settings()) {
 			if (mouseY >= line && mouseY < line + SETTING_H) {
 				if (setting instanceof ColorSetting color) {
-					openPicker(color, panelX + PANEL_W + 4, (int) mouseY);
+					openPicker(color);
 				} else if (setting instanceof IntSetting integer) {
 					int[] range = rangeOf(integer);
 					double ratio = (mouseX - (panelX + 8)) / (double) (PANEL_W - 16);
@@ -658,17 +658,20 @@ public class ClickGuiScreen extends Screen {
 		return false;
 	}
 
-	private void openPicker(ColorSetting setting, int x, int y) {
+	private void openPicker(ColorSetting setting) {
 		this.pickerSetting = setting;
 		this.picker = new ColorEditor(setting);
-		this.picker.x = Math.min(x, this.width - ColorEditor.WIDTH - 4);
-		this.picker.y = Math.min(y, this.height - ColorEditor.HEIGHT - 16);
+
+		// Fixed anchor at the bottom-right: it never covers the panels and stays
+		// inside the 320x240 GUI grid.
+		this.picker.x = this.width - ColorEditor.WIDTH - 6;
+		this.picker.y = this.height - ColorEditor.HEIGHT - 16;
 	}
 
 	/** Internal HSV state of the picker. */
 	private static final class ColorEditor {
 		static final int WIDTH = 96;
-		static final int HEIGHT = 132;
+		static final int HEIGHT = 150;
 		static final int[] PALETTE = {
 				0xFF5555, 0xFF9A3C, 0xFFD75F, 0xA0FF4B, 0x4BFF7A, 0x3CFFC8,
 				0x4BD2FF, 0x4B7CFF, 0x8A4BFF, 0xFF4BEA, 0xFF8FCB
