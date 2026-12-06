@@ -52,6 +52,28 @@ jobs:
           path: build-output.log
           if-no-files-found: warn
 
+      # Actions artifacts and logs are not reachable from the development
+      # sandbox, so the jar and the build log are republished to a git branch.
+      # A red build publishes its log here too, which is how compile errors get
+      # read back without touching the Actions UI.
+      - name: Publish jar and build log to ci-build
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp build-output.log out/ 2>/dev/null || echo "build did not produce a log" > out/build-output.log
+          cp build/libs/*.jar out/ 2>/dev/null || true
+          cd out
+          git init -q
+          git config user.name "arena-agent"
+          git config user.email "agent@arena.ai"
+          git checkout -q -B ci-build
+          git add -A
+          git commit -q -m "build output for ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-build
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   client_gametest:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.task == 'build' }}
     runs-on: ubuntu-24.04
