@@ -100,7 +100,7 @@ public abstract class CombatModule extends Module {
 	/** Swings the main hand with 26.3's three-argument swing call. */
 	protected void swingArm(Minecraft client, LocalPlayer player) {
 		player.swing(InteractionHand.MAIN_HAND,
-				net.minecraft.world.entity.SwingAnimation.DEFAULT, false);
+				net.minecraft.world.item.component.SwingAnimation.DEFAULT, false);
 	}
 
 	/** Guard used by every combat module before it touches the world. */
