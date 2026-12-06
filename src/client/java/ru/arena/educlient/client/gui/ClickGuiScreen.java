@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public class ClickGuiScreen extends Screen {
 	// Layout in GUI units. 26.3's GUI grid is 320x240, so these stay small.
-	private static final int PANEL_W = 76;
+	private static final int PANEL_W = 88;
 	private static final int HEADER_H = 18;
 	private static final int ROW_H = 14;
 	private static final int SETTING_H = 15;
@@ -132,7 +132,7 @@ public class ClickGuiScreen extends Screen {
 
 		if (panels.isEmpty()) {
 			// Four categories side by side: 4 x 76 + 3 x 3 = 313 of 320 GUI units.
-			int gap = 3;
+			int gap = 1;
 			int width = PANEL_W;
 			int total = width * 4 + gap * 3;
 			int startX = Math.max(3, (this.width - total) / 2);
