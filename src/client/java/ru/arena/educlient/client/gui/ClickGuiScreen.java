@@ -475,7 +475,9 @@ public class ClickGuiScreen extends Screen {
 			graphics.fill(cellX, paletteY, cellX + cellW, paletteY + 8, 0xFF000000 | ColorEditor.PALETTE[i]);
 		}
 
-		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT + 2, TEXT_DIM, true);
+		String rgb = "R " + pickerSetting.red() + "  G " + pickerSetting.green() + "  B " + pickerSetting.blue();
+		graphics.text(this.font, rgb, px + 6, py + ColorEditor.HEIGHT + 2, TEXT_DIM, true);
+		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT + 12, TEXT_DIM, true);
 	}
 
 	/** Hover tooltip with the module description, like LiquidBounce's description box. */
