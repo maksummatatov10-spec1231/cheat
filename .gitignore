@@ -16,8 +16,9 @@ bin/
 # fabric
 run/
 
-# generated screenshots / artifacts
-screenshots/
+# generated screenshots / artifacts (game output only; docs/screenshots is tracked)
+/screenshots/
+run/screenshots/
 
 # java
 hs_err_*.log
