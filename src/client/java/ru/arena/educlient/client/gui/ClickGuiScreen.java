@@ -471,8 +471,9 @@ public class ClickGuiScreen extends Screen {
 
 		// Palette row: quick picks under the preview.
 		int paletteY = previewY + 13;
-		int cellW = 10;
+		// Fit all swatches inside the panel width, whatever the count is.
 		int count = ColorEditor.PALETTE.length;
+		int cellW = Math.max(4, (ColorEditor.WIDTH - 12) / count - 1);
 
 		for (int i = 0; i < count; i++) {
 			int cellX = svX + i * (cellW + 1);
@@ -670,7 +671,7 @@ public class ClickGuiScreen extends Screen {
 
 	/** Internal HSV state of the picker. */
 	private static final class ColorEditor {
-		static final int WIDTH = 96;
+		static final int WIDTH = 118;
 		static final int HEIGHT = 150;
 		static final int[] PALETTE = {
 				0xFF5555, 0xFF9A3C, 0xFFD75F, 0xA0FF4B, 0x4BFF7A, 0x3CFFC8,
@@ -717,8 +718,11 @@ public class ClickGuiScreen extends Screen {
 		// Palette swatches.
 		int paletteY = svY + svH + 8 + 14;
 
-		if (mouseY >= paletteY && mouseY < paletteY + 8 && mouseX >= svX && mouseX < svX + 11 * 11) {
-			int index = (int) ((mouseX - svX) / 11);
+		int count = ColorEditor.PALETTE.length;
+		int cellW = Math.max(4, (ColorEditor.WIDTH - 12) / count - 1);
+
+		if (mouseY >= paletteY && mouseY < paletteY + 8 && mouseX >= svX && mouseX < svX + count * (cellW + 1)) {
+			int index = (int) ((mouseX - svX) / (cellW + 1));
 
 			if (index >= 0 && index < ColorEditor.PALETTE.length) {
 				pickerSetting.set(Integer.valueOf(ColorEditor.PALETTE[index]));
