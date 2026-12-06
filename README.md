@@ -19,14 +19,15 @@ HUD и ClickGUI, открываемый **правым Shift**.
 | Render | **FullBright** | локальная яркость (возвращается при выключении) |
 | Render | **FreeCam** | камера отдельно от игрока (для скриншотов) |
 | Render | **PlayerESP** | подсветка игроков (ванильный glowing, только клиент) |
+| Render | **GlowESP** | цветные обводки сквозь стены: игроки, мобы, животные, предметы; радиус 8–256 блоков; отдельный цвет на каждую категорию |
 | Render | **NoBobbing** | отключает покачивание камеры |
 | Client | **ClickGUI** | само меню |
 | Client | **HUD** | общий выключатель оверлея |
 | Client | **Tooltips** | доп. строки в подсказках предметов |
 
-Меню: вкладки **Render / HUD / Client**, поиск, строка модуля с `ON/OFF`,
-шестерёнка `...` открывает настройки модуля (цикличные кнопки), бинд на клавишу.
-Все изменения сохраняются в `config/educlient.json`.
+Меню (правый Shift): три перетаскиваемых окна **Render / HUD / Client**, поиск,
+анимация раскрытия настроек, ползунки цвета RGB, скролл длинных окон, привязка
+клавиши кликом по её подписи. Все изменения сохраняются в `config/educlient.json`.
 
 ## Скриншоты из игры
 
@@ -34,6 +35,8 @@ HUD и ClickGUI, открываемый **правым Shift**.
 
 ![HUD](docs/screenshots/0001_educlient-ingame-hud.png)
 ![ClickGUI](docs/screenshots/0002_educlient-clickgui.png)
+![GlowESP settings](docs/screenshots/0003_educlient-glowesp-settings.png)
+![FreeCam](docs/screenshots/0004_educlient-freecam.png)
 
 ## Сборка
 
@@ -51,7 +54,7 @@ HUD и ClickGUI, открываемый **правым Shift**.
 ## CI
 
 `.github/workflows/build.yml`:
-- `build` — сборка и jar-артефакт;
+- `build` — сборка, jar и автоматический GitHub Release (jar + скриншоты);
 - `client_gametest` — Xvfb + Mesa software GL, запуск игры, скриншоты;
 - `workflow_dispatch` с `task=probe` — декомпиляция 26.3 и отчёт `api-probe.txt`
   (реальные сигнатуры API) в ветку `ci-artifacts`.
