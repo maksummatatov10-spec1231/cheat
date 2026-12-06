@@ -1,1 +1,64 @@
-# cheat
+# EduClient (Minecraft 26.3, Fabric)
+
+Учебный клиент-мод для **Minecraft Java Edition 26.3 «Wilderness Bound»** на Fabric.
+Цель — показать, как устроен клиент с меню модулей: система модулей, настройки,
+HUD и ClickGUI, открываемый **правым Shift**.
+
+> ⚠️ Только для обучения и одиночной игры. Модулей, дающих преимущество в PvP или
+> обходящих проверки серверов, здесь нет и не будет (подробнее — в
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#границы-образовательная-политика)).
+
+## Что уже есть
+
+| Категория | Модуль | Что делает |
+|---|---|---|
+| HUD | **FPS** | счётчик кадров |
+| HUD | **Coords** | координаты и измерение |
+| HUD | **Playtime** | игровой день и тики |
+| HUD | **Server** | адрес сервера / Singleplayer |
+| Render | **FullBright** | локальная яркость (возвращается при выключении) |
+| Render | **FreeCam** | камера отдельно от игрока (для скриншотов) |
+| Render | **PlayerESP** | подсветка игроков (ванильный glowing, только клиент) |
+| Render | **NoBobbing** | отключает покачивание камеры |
+| Client | **ClickGUI** | само меню |
+| Client | **HUD** | общий выключатель оверлея |
+| Client | **Tooltips** | доп. строки в подсказках предметов |
+
+Меню: вкладки **Render / HUD / Client**, поиск, строка модуля с `ON/OFF`,
+шестерёнка `...` открывает настройки модуля (цикличные кнопки), бинд на клавишу.
+Все изменения сохраняются в `config/educlient.json`.
+
+## Скриншоты из игры
+
+Сняты автоматическим гейм-тестом (настоящий клиент 26.3, программный OpenGL):
+
+![HUD](docs/screenshots/0001_educlient-ingame-hud.png)
+![ClickGUI](docs/screenshots/0002_educlient-clickgui.png)
+
+## Сборка
+
+Нужны **Java 25** и интернет для Maven/Fabric.
+
+```bash
+./gradlew build            # jar в build/libs
+./gradlew runClient        # запустить клиент
+./gradlew runClientGameTest # клиент + скриншоты (дисплей или Xvfb)
+```
+
+Версии (2026-12-05): Minecraft **26.3**, Loader **0.20.1**, Fabric API
+**0.165.0+26.3**, Loom **1.19.3**, Gradle **9.8.2**.
+
+## CI
+
+`.github/workflows/build.yml`:
+- `build` — сборка и jar-артефакт;
+- `client_gametest` — Xvfb + Mesa software GL, запуск игры, скриншоты;
+- `workflow_dispatch` с `task=probe` — декомпиляция 26.3 и отчёт `api-probe.txt`
+  (реальные сигнатуры API) в ветку `ci-artifacts`.
+
+## Документация
+
+- [docs/MC-26.3.md](docs/MC-26.3.md) — всё про версию 26.3 и её изменения для моддинга.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — устройство проекта и как добавить свой модуль.
+
+Лицензия: MIT.
