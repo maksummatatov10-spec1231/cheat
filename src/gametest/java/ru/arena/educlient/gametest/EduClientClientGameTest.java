@@ -50,6 +50,19 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 				throw new AssertionError("ClickGUI did not open from the Right Shift key bind");
 			}
 
+			// Show the GlowESP sub-section with its colour/range/target settings.
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof ClickGuiScreen gui) {
+					Module glow = ModuleManager.byName("GlowESP");
+
+					if (glow != null) {
+						gui.openSettings(glow);
+					}
+				}
+			});
+			context.waitTicks(12);
+			context.takeScreenshot("educlient-glowesp-settings");
+
 			Module freeCam = ModuleManager.byName("FreeCam");
 
 			if (freeCam != null) {

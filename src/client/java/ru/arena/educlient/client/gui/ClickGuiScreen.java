@@ -32,7 +32,7 @@ import java.util.Locale;
  * by their header and every colour setting gets per-channel sliders.
  */
 public class ClickGuiScreen extends Screen {
-	private static final int PANEL_WIDTH = 150;
+	private static final int PANEL_WIDTH = 140;
 	private static final int HEADER_HEIGHT = 16;
 	private static final int ROW_HEIGHT = 15;
 	private static final int PADDING = 3;
@@ -49,8 +49,8 @@ public class ClickGuiScreen extends Screen {
 
 	private static final PanelState[] PANELS = {
 			new PanelState(ModuleCategory.RENDER, 12),
-			new PanelState(ModuleCategory.HUD, 174),
-			new PanelState(ModuleCategory.CLIENT, 336)
+			new PanelState(ModuleCategory.HUD, 162),
+			new PanelState(ModuleCategory.CLIENT, 312)
 	};
 
 	private final List<Row> rows = new ArrayList<>();
@@ -58,6 +58,12 @@ public class ClickGuiScreen extends Screen {
 	private String filter = "";
 	private Module openModule;
 	private float openProgress;
+
+	/** Opens the settings of {@code module}; used by the gametest screenshot. */
+	public void openSettings(Module module) {
+		this.openModule = module;
+		layoutRows();
+	}
 
 	/** Mutable window state, kept across screen instances. */
 	private static final class PanelState {
