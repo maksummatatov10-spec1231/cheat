@@ -3,12 +3,10 @@ package ru.arena.educlient.client.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 import ru.arena.educlient.EduClient;
@@ -26,31 +24,40 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * ClickGUI in the spirit of LiquidBounce's menu, written from scratch (MIT):
- * one window per category, each window is a list of module rows; clicking a row
- * opens an inline settings panel with animated height. Windows can be dragged
- * by their header and every colour setting gets per-channel sliders.
+ * ClickGUI in the spirit of a modern client menu, written from scratch (MIT).
+ *
+ * <p>One draggable window per category. A module row toggles the module; the
+ * chevron expands an animated settings panel with toggles, a range stepper and
+ * a colour palette. Long windows scroll with the mouse wheel.</p>
  */
 public class ClickGuiScreen extends Screen {
-	private static final int PANEL_WIDTH = 140;
-	private static final int HEADER_HEIGHT = 16;
-	private static final int ROW_HEIGHT = 15;
-	private static final int PADDING = 3;
+	private static final int PANEL_WIDTH = 144;
+	private static final int HEADER_HEIGHT = 15;
+	private static final int ROW_HEIGHT = 13;
+	private static final int LINE_HEIGHT = 10;
 
-	private static final int COLOR_BG = 0xF0141414;
-	private static final int COLOR_HEADER = 0xFF1F6F6F;
-	private static final int COLOR_HEADER_TEXT = 0xFF9FF7F7;
-	private static final int COLOR_ROW_ON = 0xFF2E7D32;
-	private static final int COLOR_ROW_OFF = 0xFF2A2A2A;
-	private static final int COLOR_ROW_HOVER = 0xFF3A3A3A;
+	private static final int COLOR_BG = 0xFF141414;
+	private static final int COLOR_HEADER = 0xFF17706F;
+	private static final int COLOR_HEADER_TEXT = 0xFFB8FFFF;
+	private static final int COLOR_ROW_ON = 0xFF2E6B33;
+	private static final int COLOR_ROW_OFF = 0xFF262626;
+	private static final int COLOR_ROW_HOVER = 0xFF343434;
 	private static final int COLOR_TEXT = 0xFFFFFFFF;
-	private static final int COLOR_DIM = 0xFF9E9E9E;
+	private static final int COLOR_DIM = 0xFFAAAAAA;
 	private static final int COLOR_ACCENT = 0xFF55FFFF;
 
+	/** Vivid palette used by colour settings: red, orange, yellow, green-yellow,
+	 *  green, mint, cyan, sky, blue, violet, magenta, pink, white. */
+	private static final int[] PALETTE = {
+			0xFF5555, 0xFF9A3C, 0xFFD75F, 0xFFFFD75F, 0xFFA0FF4B, 0xFF4BFF7A,
+			0xFF3CFFC8, 0xFF4BD2FF, 0xFF4B7CFF, 0xFF8A4BFF, 0xFFFF4BEA, 0xFFFF8FCB,
+			0xFFFFFFFF
+	};
+
 	private static final PanelState[] PANELS = {
-			new PanelState(ModuleCategory.RENDER, 12),
-			new PanelState(ModuleCategory.HUD, 162),
-			new PanelState(ModuleCategory.CLIENT, 312)
+			new PanelState(ModuleCategory.RENDER, 10),
+			new PanelState(ModuleCategory.HUD, 160),
+			new PanelState(ModuleCategory.CLIENT, 310)
 	};
 
 	private final List<Row> rows = new ArrayList<>();
@@ -58,23 +65,16 @@ public class ClickGuiScreen extends Screen {
 	private String filter = "";
 	private Module openModule;
 	private Module bindingModule;
-	private float openProgress;
 
-	/** Opens the settings of {@code module}; used by the gametest screenshot. */
-	public void openSettings(Module module) {
-		this.openModule = module;
-		layoutRows();
-	}
-
-	/** Mutable window state, kept across screen instances. */
 	private static final class PanelState {
 		final ModuleCategory category;
 		int x;
-		int y = 42;
+		int y = 26;
 		boolean dragging;
 		int dragOffsetX;
 		int dragOffsetY;
-		int scroll;
+		int scroll = 0;
+		int contentBottom = 0;
 
 		PanelState(ModuleCategory category, int x) {
 			this.category = category;
@@ -82,12 +82,10 @@ public class ClickGuiScreen extends Screen {
 		}
 	}
 
-	/** One clickable module row with its animated settings area. */
 	private static final class Row {
 		final Module module;
 		final PanelState panel;
 		int y;
-		int height = ROW_HEIGHT;
 		float expansion;
 
 		Row(Module module, PanelState panel) {
@@ -100,9 +98,15 @@ public class ClickGuiScreen extends Screen {
 		super(Component.literal(EduClient.MOD_NAME));
 	}
 
+	/** Opens the settings of {@code module}; used by the gametest screenshot. */
+	public void openSettings(Module module) {
+		this.openModule = module;
+		layoutRows();
+	}
+
 	@Override
 	protected void init() {
-		this.searchBox = this.addRenderableWidget(new EditBox(this.font, 8, 8, 160, 18, Component.literal("Search")));
+		this.searchBox = this.addRenderableWidget(new EditBox(this.font, 6, 5, 148, 14, Component.literal("Search")));
 		this.searchBox.setValue(filter);
 		this.searchBox.setResponder(value -> {
 			filter = value;
@@ -116,7 +120,7 @@ public class ClickGuiScreen extends Screen {
 		String needle = filter.trim().toLowerCase(Locale.ROOT);
 
 		for (PanelState panel : PANELS) {
-			int y = panel.y + HEADER_HEIGHT;
+			int y = panel.y + HEADER_HEIGHT - panel.scroll + 2;
 
 			for (Module module : ModuleManager.byCategory(panel.category)) {
 				if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)) {
@@ -128,159 +132,116 @@ public class ClickGuiScreen extends Screen {
 				rows.add(row);
 				y += ROW_HEIGHT;
 			}
-
-			panel.y = Math.max(42, Math.min(this.height - 30, panel.y));
 		}
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		graphics.fill(0, 0, this.width, this.height, 0x70000000);
+		graphics.fill(0, 0, this.width, this.height, 0x78000000);
 
-		graphics.text(this.font, EduClient.MOD_NAME, 8, this.height - 14, COLOR_ACCENT, true);
-		graphics.text(this.font, "Minecraft " + EduClient.TARGET_MC, 8 + this.font.width(EduClient.MOD_NAME) + 6,
-				this.height - 14, COLOR_DIM, true);
-
-		if (openModule != null) {
-			openProgress = Mth.lerp(0.35f, openProgress, 1.0f);
-		} else {
-			openProgress = 0;
-		}
+		String footer = EduClient.MOD_NAME + "  " + EduClient.TARGET_MC;
+		graphics.text(this.font, footer, 6, this.height - 11, COLOR_DIM, true);
 
 		for (PanelState panel : PANELS) {
-			extractPanel(graphics, panel, mouseX, mouseY);
+			extractPanel(graphics, panel, mouseX, mouseY, delta);
 		}
 
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 	}
 
-	private void extractPanel(GuiGraphicsExtractor graphics, PanelState panel, int mouseX, int mouseY) {
+	private void extractPanel(GuiGraphicsExtractor graphics, PanelState panel, int mouseX, int mouseY, float delta) {
 		int x = panel.x;
-		int y = panel.y;
+		int headerY = panel.y;
 
-		// Header
-		graphics.fill(x, y, x + PANEL_WIDTH, y + HEADER_HEIGHT, COLOR_HEADER);
-		graphics.text(this.font, Component.translatable(panel.category.translationKey()).getString(),
-				x + 5, y + 4, COLOR_HEADER_TEXT, true);
+		// Window body, then header and accent border on top of it.
+		graphics.fill(x, headerY, x + PANEL_WIDTH, headerY + HEADER_HEIGHT, COLOR_HEADER);
+		graphics.text(this.font, titleCase(panel.category), x + 5, headerY + 3, COLOR_HEADER_TEXT, true);
 
-		int height = HEADER_HEIGHT;
-		int rowY = y + HEADER_HEIGHT - panel.scroll;
-		int bottomLimit = this.height - 24;
+		int rowY = headerY + HEADER_HEIGHT + 2 - panel.scroll;
+		int visibleBottom = this.height - 14;
 
 		for (Row row : rows) {
 			if (row.panel != panel) {
 				continue;
 			}
 
-			boolean isOpen = openModule == row.module;
-			float target = isOpen ? 1.0f : 0.0f;
-			row.expansion = Mth.lerp(0.4f, row.expansion, target);
+			float target = openModule == row.module ? 1.0f : 0.0f;
+			row.expansion = Mth.lerp(0.45f, row.expansion, target);
 
-			if (row.expansion < 0.01f) {
+			if (row.expansion < 0.02f && target == 0) {
 				row.expansion = 0;
 			}
 
-			int settingsHeight = settingsHeight(row.module);
-			int expanded = Math.round(settingsHeight * row.expansion);
+			int settingsPx = Math.round(settingsHeight(row.module) * row.expansion);
 
-			row.y = rowY;
+			// Background behind the rows is drawn as one block for a cleaner look.
+			graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1,
+					row.module.isEnabled() ? COLOR_ROW_ON : COLOR_ROW_OFF);
+
 			boolean hovered = mouseX >= x && mouseX <= x + PANEL_WIDTH && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
 
-			if (rowY + ROW_HEIGHT > bottomLimit) {
-				// Rows below the screen are only reachable by scrolling this panel.
-				rowY += ROW_HEIGHT;
-
-				if (expanded > 0) {
-					rowY += expanded;
-				}
-
-				height += ROW_HEIGHT + expanded;
-				continue;
+			if (hovered && !row.module.isEnabled()) {
+				graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1, COLOR_ROW_HOVER);
 			}
 
-			int background = row.module.isEnabled() ? COLOR_ROW_ON : (hovered ? COLOR_ROW_HOVER : COLOR_ROW_OFF);
-			graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1, background);
-
-			// Accent bar on the left for enabled modules.
 			if (row.module.isEnabled()) {
 				graphics.fill(x + 1, rowY, x + 3, rowY + ROW_HEIGHT - 1, COLOR_ACCENT);
 			}
 
-			graphics.text(this.font, row.module.name(), x + 6, rowY + 4, COLOR_TEXT, true);
+			graphics.text(this.font, row.module.name(), x + 6, rowY + 2, COLOR_TEXT, true);
 
-			// Bind indicator and settings chevron.
-			if (bindingModule == row.module) {
-				String hint = "key...";
-				graphics.text(this.font, hint, x + PANEL_WIDTH - 12 - this.font.width(hint), rowY + 4, COLOR_ACCENT, true);
-			} else if (row.module.key() != -1) {
+			boolean hasSettings = !row.module.settings().isEmpty();
+			String right = bindingModule == row.module ? "..." : (openModule == row.module ? "v" : (hasSettings ? ">" : ""));
+
+			if (row.module.key() != -1 && bindingModule != row.module) {
 				String key = keyLabel(row.module);
-				graphics.text(this.font, key, x + PANEL_WIDTH - 12 - this.font.width(key), rowY + 4, COLOR_DIM, true);
+				graphics.text(this.font, key, x + PANEL_WIDTH - 12 - this.font.width(key), rowY + 2, COLOR_DIM, true);
 			}
 
-			String chevron = isOpen ? "v" : ">";
-			graphics.text(this.font, chevron, x + PANEL_WIDTH - 10, rowY + 4, COLOR_DIM, true);
+			graphics.text(this.font, right, x + PANEL_WIDTH - 9, rowY + 2, COLOR_DIM, true);
 
+			row.y = rowY;
 			rowY += ROW_HEIGHT;
 
-			if (expanded > 0) {
-				extractSettings(graphics, row, x, rowY, expanded);
-				rowY += expanded;
+			if (settingsPx > 0) {
+				extractSettings(graphics, row, x, rowY, settingsPx);
+				rowY += settingsPx;
 			}
-
-			height += ROW_HEIGHT + expanded;
 		}
 
-		// Window background outline, drawn behind rows is not possible in one pass,
-		// so draw a thin border around the whole window.
-		graphics.fill(x, y, x + PANEL_WIDTH, y + 1, COLOR_ACCENT);
-		graphics.fill(x, y + height - 1, x + PANEL_WIDTH, y + height, COLOR_ACCENT);
-		graphics.fill(x, y, x + 1, y + height, COLOR_ACCENT);
-		graphics.fill(x + PANEL_WIDTH - 1, y, x + PANEL_WIDTH, y + height, COLOR_ACCENT);
+		panel.contentBottom = rowY;
+
+		if (panel.contentBottom < visibleBottom) {
+			graphics.fill(x + 1, panel.contentBottom, x + PANEL_WIDTH - 1, panel.contentBottom + 3, COLOR_BG);
+		}
+
+		// Border on top of everything so rows never bleed outside the window.
+		int bottom = Math.min(visibleBottom, panel.contentBottom + 3);
+		graphics.fill(x, headerY, x + 1, bottom, COLOR_ACCENT);
+		graphics.fill(x + PANEL_WIDTH - 1, headerY, x + PANEL_WIDTH, bottom, COLOR_ACCENT);
+		graphics.fill(x, bottom - 1, x + PANEL_WIDTH, bottom, COLOR_ACCENT);
 	}
 
 	private void extractSettings(GuiGraphicsExtractor graphics, Row row, int x, int y, int height) {
-		graphics.fill(x + 1, y, x + PANEL_WIDTH - 1, y + height, 0xFF1A1A1A);
+		graphics.fill(x + 1, y, x + PANEL_WIDTH - 1, y + height, 0xFF1B1B1B);
 
-		int line = y + 3;
+		int line = y + 1;
 
 		for (Setting<?> setting : row.module.settings()) {
 			if (setting instanceof ColorSetting color) {
-				for (int channel = 0; channel < 3; channel++) {
-					int amount = color.channel(channel);
-					String label = color.channelName(channel) + " " + amount;
-
-					graphics.text(this.font, label, x + 8, line + 2, COLOR_TEXT, true);
-					int barX = x + 46;
-					int barWidth = PANEL_WIDTH - 58;
-					graphics.fill(barX, line + 2, barX + barWidth, line + 8, 0xFF000000);
-					int filled = Math.round(barWidth * (amount / 255.0f));
-					int barColor = switch (channel) {
-						case 0 -> 0xFF000000 | (amount << 16);
-						case 1 -> 0xFF000000 | (amount << 8);
-						default -> 0xFF000000 | amount;
-					};
-					graphics.fill(barX, line + 2, barX + filled, line + 8, barColor);
-					line += 10;
-				}
-
-				// Colour preview strip.
-				graphics.fill(x + PANEL_WIDTH - 12, line - 28, x + PANEL_WIDTH - 6, line - 6, color.argb());
+				graphics.text(this.font, setting.label(), x + 8, line + 1, COLOR_TEXT, true);
+				graphics.fill(x + PANEL_WIDTH - 20, line + 1, x + PANEL_WIDTH - 8, line + 8, color.argb());
 			} else {
 				String label = setting.label() + ": " + valueLabel(setting);
-				graphics.text(this.font, label, x + 8, line + 2, COLOR_TEXT, true);
-				line += 11;
+				graphics.text(this.font, label, x + 8, line + 1, COLOR_TEXT, true);
 			}
+
+			line += LINE_HEIGHT;
 		}
 	}
 
 	private int settingsHeight(Module module) {
-		int height = 2;
-
-		for (Setting<?> setting : module.settings()) {
-			height += setting instanceof ColorSetting ? 30 : 11;
-		}
-
-		return height + 3;
+		return module.settings().size() * LINE_HEIGHT + 2;
 	}
 
 	private String valueLabel(Setting<?> setting) {
@@ -303,21 +264,26 @@ public class ClickGuiScreen extends Screen {
 		return InputConstants.Type.KEYBOARD.getOrCreate(module.key()).getDisplayName().getString();
 	}
 
+	private static String titleCase(ModuleCategory category) {
+		String raw = Component.translatable(category.translationKey()).getString();
+		return raw.isEmpty() ? category.name() : raw;
+	}
+
 	// ------------------------------------------------------------------
 	// Input
 	// ------------------------------------------------------------------
 
 	@Override
 	public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
-		double mouseX = event.x();
-		double mouseY = event.y();
-		int button = event.button() - 1; // SDL codes are 1-based: 1 = left
-
 		if (super.mouseClicked(event, doubleClick)) {
 			return true;
 		}
 
-		if (button != 0) {
+		double mouseX = event.x();
+		double mouseY = event.y();
+		int button = event.button() - 1; // SDL reports 1-based buttons: 1 = left
+
+		if (button != 0 && button != 1) {
 			return false;
 		}
 
@@ -334,16 +300,24 @@ public class ClickGuiScreen extends Screen {
 		for (Row row : rows) {
 			int x = row.panel.x;
 
-			if (mouseX >= x && mouseX <= x + PANEL_WIDTH && mouseY >= row.y && mouseY < row.y + ROW_HEIGHT) {
-				// Clicking the bind label starts capture; right-click clears the bind.
-				if (mouseX >= x + PANEL_WIDTH - 12 - 26 && mouseX < x + PANEL_WIDTH - 12) {
-					bindingModule = bindingModule == row.module ? null : row.module;
+			if (mouseX < x || mouseX > x + PANEL_WIDTH) {
+				continue;
+			}
+
+			if (mouseY >= row.y && mouseY < row.y + ROW_HEIGHT) {
+				// Left edge of the key area starts bind capture, the chevron
+				// expands settings, everywhere else toggles the module.
+				if (mouseX >= x + PANEL_WIDTH - 11) {
+					if (!row.module.settings().isEmpty()) {
+						openModule = openModule == row.module ? null : row.module;
+						layoutRows();
+					}
+
 					return true;
 				}
 
-				if (mouseX >= x + PANEL_WIDTH - 12) {
-					openModule = openModule == row.module ? null : row.module;
-					layoutRows();
+				if (mouseX >= x + PANEL_WIDTH - 26) {
+					bindingModule = bindingModule == row.module ? null : row.module;
 					return true;
 				}
 
@@ -356,53 +330,48 @@ public class ClickGuiScreen extends Screen {
 			int settingsBottom = settingsTop + Math.round(settingsHeight(row.module) * row.expansion);
 
 			if (openModule == row.module && mouseY >= settingsTop && mouseY < settingsBottom) {
-				return handleSettingClick(row.module, x, settingsTop, mouseX, mouseY);
+				return handleSettingClick(row.module, x, settingsTop, mouseX, mouseY, button == 1);
 			}
 		}
 
 		return false;
 	}
 
-	private boolean handleSettingClick(Module module, int x, int top, double mouseX, double mouseY) {
-		int line = top + 3;
+	private boolean handleSettingClick(Module module, int x, int top, double mouseX, double mouseY, boolean rightClick) {
+		int line = top + 1;
 
 		for (Setting<?> setting : module.settings()) {
-			if (setting instanceof ColorSetting color) {
-				for (int channel = 0; channel < 3; channel++) {
-					if (mouseX >= x + 46 && mouseX <= x + PANEL_WIDTH - 12
-							&& mouseY >= line + 2 && mouseY <= line + 8) {
-						double ratio = (mouseX - (x + 46)) / (double) (PANEL_WIDTH - 58);
-						int amount = (int) Math.round(Mth.clamp(ratio, 0, 1) * 255);
-						color.setChannel(channel, amount);
-						ClientConfig.save();
-						return true;
-					}
-
-					line += 10;
-				}
-			} else {
-				if (mouseY >= line && mouseY < line + 10) {
+			if (mouseY >= line && mouseY < line + LINE_HEIGHT) {
+				if (setting instanceof ColorSetting color) {
+					color.cycle();
+				} else if (setting instanceof IntSetting integer) {
+					integer.step(rightClick ? -1 : 1);
+				} else {
 					setting.cycle();
-					ClientConfig.save();
-					return true;
 				}
 
-				line += 11;
+				ClientConfig.save();
+				return true;
 			}
+
+			line += LINE_HEIGHT;
 		}
 
 		return false;
 	}
 
+	/** Wheel scrolls the panel under the cursor. */
 	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-		if (super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		if (super.mouseScrolled(mouseX, mouseY, horizontal, vertical)) {
 			return true;
 		}
 
 		for (PanelState panel : PANELS) {
-			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_WIDTH && mouseY >= panel.y) {
-				panel.scroll = (int) Mth.clamp(panel.scroll - verticalAmount * ROW_HEIGHT, 0, maxScroll(panel));
+			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_WIDTH
+					&& mouseY >= panel.y && mouseY <= this.height) {
+				panel.scroll = (int) Mth.clamp(panel.scroll - vertical * 12, 0, maxScroll(panel));
+				layoutRows();
 				return true;
 			}
 		}
@@ -410,18 +379,17 @@ public class ClickGuiScreen extends Screen {
 		return false;
 	}
 
-	/** How far this panel may scroll: total content height minus visible space. */
 	private int maxScroll(PanelState panel) {
 		int content = 0;
 
 		for (Row row : rows) {
 			if (row.panel == panel) {
-				content += ROW_HEIGHT + (openModule == row.module ? settingsHeight(row.module) : 0);
+				content += ROW_HEIGHT + Math.round(settingsHeight(row.module) * row.expansion);
 			}
 		}
 
-		int visible = Math.max(0, this.height - 24 - (panel.y + HEADER_HEIGHT));
-		return Math.max(0, content - visible);
+		int visible = this.height - 14 - (panel.y + HEADER_HEIGHT + 2);
+		return Math.max(0, content - Math.max(visible, 0));
 	}
 
 	@Override
@@ -438,7 +406,8 @@ public class ClickGuiScreen extends Screen {
 		for (PanelState panel : PANELS) {
 			if (panel.dragging) {
 				panel.x = (int) Mth.clamp(event.x() - panel.dragOffsetX, 0, this.width - PANEL_WIDTH);
-				panel.y = (int) Mth.clamp(event.y() - panel.dragOffsetY, 0, this.height - 20);
+				panel.y = (int) Mth.clamp(event.y() - panel.dragOffsetY, 0, this.height - 24);
+				layoutRows();
 				return true;
 			}
 		}
@@ -470,7 +439,7 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		openModule = null;
+		bindingModule = null;
 		ClientConfig.save();
 		super.onClose();
 	}

@@ -23,6 +23,19 @@ public class IntSetting extends Setting<Integer> {
 		value = next > max ? min : next;
 	}
 
+	/** Steps the value by {@code direction * step}, wrapping at the bounds. */
+	public void step(int direction) {
+		int next = value + direction * step;
+
+		if (next > max) {
+			next = min;
+		} else if (next < min) {
+			next = max;
+		}
+
+		value = next;
+	}
+
 	@Override
 	public String valueLabel() {
 		return Integer.toString(value);
