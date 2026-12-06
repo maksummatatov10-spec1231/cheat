@@ -26,7 +26,7 @@ public class KillAuraModule extends CombatModule {
 	private final IntSetting minCps = register(new IntSetting("minCps", "Min CPS", 8, 1, 20, 1));
 	private final IntSetting maxCps = register(new IntSetting("maxCps", "Max CPS", 12, 1, 20, 1));
 	private final BoolSetting crits = register(new BoolSetting("crits", "Crits only", false));
-	private final BoolSetting swingBefore = register(new BoolSetting("swingBefore", "Swing before hit", false));
+	private final BoolSetting swingBefore = register(new BoolSetting("swingBefore", "Swing first", false));
 	private final BoolSetting keepSprint = register(new BoolSetting("keepSprint", "Keep sprint", true));
 	private final IntSetting switchDelay = register(new IntSetting("switchDelay", "Switch delay", 2, 0, 20, 1));
 

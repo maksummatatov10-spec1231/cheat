@@ -30,19 +30,19 @@ import java.util.List;
 public class GlowEspModule extends Module {
 	private static GlowEspModule instance;
 
-	private final IntSetting range = register(new IntSetting("range", "Range (blocks)", 64, 8, 256, 8));
+	private final IntSetting range = register(new IntSetting("range", "Range", 64, 8, 256, 8));
 
 	private final BoolSetting players = register(new BoolSetting("players", "Players", true));
-	private final BoolSetting monsters = register(new BoolSetting("monsters", "Hostile mobs", true));
+	private final BoolSetting monsters = register(new BoolSetting("monsters", "Monsters", true));
 	private final BoolSetting animals = register(new BoolSetting("animals", "Animals", false));
-	private final BoolSetting mobs = register(new BoolSetting("mobs", "Other mobs", false));
+	private final BoolSetting mobs = register(new BoolSetting("mobs", "Mobs", false));
 	private final BoolSetting items = register(new BoolSetting("items", "Items", false));
 
-	private final ColorSetting playerColor = register(new ColorSetting("playerColor", "Player colour", 0xFF5555));
-	private final ColorSetting monsterColor = register(new ColorSetting("monsterColor", "Mob colour", 0xFFAA00));
-	private final ColorSetting animalColor = register(new ColorSetting("animalColor", "Animal colour", 0x55FF55));
-	private final ColorSetting mobColor = register(new ColorSetting("mobColor", "Other mob colour", 0xCC66FF));
-	private final ColorSetting itemColor = register(new ColorSetting("itemColor", "Item colour", 0x55FFFF));
+	private final ColorSetting playerColor = register(new ColorSetting("playerColor", "Player", 0xFF5555));
+	private final ColorSetting monsterColor = register(new ColorSetting("monsterColor", "Mob", 0xFFAA00));
+	private final ColorSetting animalColor = register(new ColorSetting("animalColor", "Animal", 0x55FF55));
+	private final ColorSetting mobColor = register(new ColorSetting("mobColor", "Other", 0xCC66FF));
+	private final ColorSetting itemColor = register(new ColorSetting("itemColor", "Item", 0x55FFFF));
 
 	private final List<Entity> tagged = new ArrayList<>();
 

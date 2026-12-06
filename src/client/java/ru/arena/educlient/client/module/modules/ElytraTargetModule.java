@@ -17,7 +17,7 @@ import ru.arena.educlient.client.module.ModuleCategory;
  * firework or moves the player.
  */
 public class ElytraTargetModule extends CombatModule {
-	private final BoolSetting onlyFlying = register(new BoolSetting("onlyFlying", "Only while gliding", true));
+	private final BoolSetting onlyFlying = register(new BoolSetting("onlyFlying", "Gliding only", true));
 	private final IntSetting leadTicks = register(new IntSetting("leadTicks", "Lead ticks", 4, 0, 20, 1));
 
 	public ElytraTargetModule() {

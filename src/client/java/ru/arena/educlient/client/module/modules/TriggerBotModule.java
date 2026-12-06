@@ -15,8 +15,8 @@ import java.util.List;
 
 /** Attacks whatever the crosshair is on, with a reaction delay and optional crits. */
 public class TriggerBotModule extends CombatModule {
-	private final BoolSetting requireHurtTime = register(new BoolSetting("requireHurtTime", "Wait for hurt time", false));
-	private final BoolSetting swing = register(new BoolSetting("swing", "Swing hand", true));
+	private final BoolSetting requireHurtTime = register(new BoolSetting("requireHurtTime", "Wait hurt", false));
+	private final BoolSetting swing = register(new BoolSetting("swing", "Swing", true));
 	private final IntSetting reaction = register(new IntSetting("reaction", "Reaction (ticks)", 2, 0, 20, 1));
 
 	private int reactionTicks;

@@ -27,16 +27,16 @@ import java.util.List;
 public abstract class CombatModule extends Module {
 	protected final StringSetting profileSetting = register(new StringSetting("profile", "Profile",
 			"Legit", List.of("Legit", "Neuro", "FunTime", "HolyWorld")));
-	protected final BoolSetting targetPlayers = register(new BoolSetting("targetPlayers", "Target players", true));
-	protected final BoolSetting targetMobs = register(new BoolSetting("targetMobs", "Target mobs", true));
-	protected final BoolSetting targetAnimals = register(new BoolSetting("targetAnimals", "Target animals", false));
+	protected final BoolSetting targetPlayers = register(new BoolSetting("targetPlayers", "Players", true));
+	protected final BoolSetting targetMobs = register(new BoolSetting("targetMobs", "Mobs", true));
+	protected final BoolSetting targetAnimals = register(new BoolSetting("targetAnimals", "Animals", false));
 	protected final BoolSetting onlyVisible = register(new BoolSetting("onlyVisible", "Only visible", false));
 	protected final StringSetting sortMode = register(new StringSetting("sort", "Sort",
 			"Distance", List.of("Distance", "Health", "FOV", "Mixed")));
 	protected final IntSetting rangeSetting = register(new IntSetting("range", "Range", 4, 3, 6, 1));
 	protected final BoolSetting rotations = register(new BoolSetting("rotations", "Smooth aim", true));
 	protected final IntSetting rotationSpeed = register(new IntSetting("rotationSpeed", "Aim speed", 60, 10, 100, 5));
-	protected final BoolSetting predictive = register(new BoolSetting("predictive", "Predict movement", false));
+	protected final BoolSetting predictive = register(new BoolSetting("predictive", "Predict", false));
 	protected final BoolSetting humanizer = register(new BoolSetting("humanizer", "Humanizer", true));
 
 	protected final RotationController rotation = RotationController.create();

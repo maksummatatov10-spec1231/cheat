@@ -17,9 +17,9 @@ import ru.arena.educlient.client.module.ModuleCategory;
  * swings when a mace is actually held, so it is safe to leave enabled.
  */
 public class MaceAuraModule extends CombatModule {
-	private final BoolSetting smashOnly = register(new BoolSetting("smashOnly", "Only while falling", true));
-	private final BoolSetting requireMace = register(new BoolSetting("requireMace", "Require mace in hand", true));
-	private final IntSetting minFallDistance = register(new IntSetting("minFall", "Min fall distance", 2, 1, 10, 1));
+	private final BoolSetting smashOnly = register(new BoolSetting("smashOnly", "Falling only", true));
+	private final BoolSetting requireMace = register(new BoolSetting("requireMace", "Require mace", true));
+	private final IntSetting minFallDistance = register(new IntSetting("minFall", "Min fall", 2, 1, 10, 1));
 
 	public MaceAuraModule() {
 		super("MaceAura", "Times mace smash attacks from falling distance with smooth aim.",
