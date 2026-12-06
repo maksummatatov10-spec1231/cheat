@@ -336,21 +336,25 @@ public class ClickGuiScreen extends Screen {
 
 		int line = top + 1;
 
+		int controlX = x + width - 22;
+
 		for (Setting<?> setting : row.module.settings()) {
 			if (setting instanceof BoolSetting bool) {
-				graphics.text(this.font, bool.label(), x + 8, line + 4, TEXT_DIM, true);
-				extractSwitch(graphics, x + width - 26, line + 3, bool.get());
+				graphics.text(this.font, clip(bool.label(), controlX - (x + 7) - 3), x + 7, line + 4, TEXT_DIM, true);
+				extractSwitch(graphics, controlX, line + 3, bool.get());
 			} else if (setting instanceof IntSetting integer) {
-				graphics.text(this.font, integer.label(), x + 8, line + 2, TEXT_DIM, true);
+				// Label left, numeric value right on the same line, track below.
 				String value = Integer.toString(integer.getInt());
-				graphics.text(this.font, value, x + width - 8 - this.font.width(value), line + 2, TEXT, true);
-				extractSlider(graphics, x + 8, line + 11, width - 16, rangeOf(integer), integer.getInt());
+				graphics.text(this.font, value, controlX - this.font.width(value), line + 1, TEXT, true);
+				graphics.text(this.font, clip(integer.label(), controlX - (x + 7) - 3 - this.font.width(value) - 4),
+						x + 7, line + 1, TEXT_DIM, true);
+				extractSlider(graphics, x + 7, line + 11, width - 24, rangeOf(integer), integer.getInt());
 			} else if (setting instanceof ColorSetting color) {
-				graphics.text(this.font, color.label(), x + 8, line + 4, TEXT_DIM, true);
-				graphics.fill(x + width - 26, line + 4, x + width - 8, line + 11, color.argb());
-				outline(graphics, x + width - 26, line + 4, 18, 7, 0x66FFFFFF);
+				graphics.text(this.font, clip(color.label(), controlX - (x + 7) - 3), x + 7, line + 4, TEXT_DIM, true);
+				graphics.fill(controlX, line + 3, controlX + 15, line + 11, color.argb());
+				outline(graphics, controlX, line + 3, 15, 8, 0x77FFFFFF);
 			} else {
-				graphics.text(this.font, setting.label(), x + 8, line + 4, TEXT_DIM, true);
+				graphics.text(this.font, clip(setting.label(), width - 14), x + 7, line + 4, TEXT_DIM, true);
 			}
 
 			line += SETTING_H;
