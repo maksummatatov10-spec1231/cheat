@@ -57,6 +57,7 @@ public class ClickGuiScreen extends Screen {
 	private EditBox searchBox;
 	private String filter = "";
 	private Module openModule;
+	private Module bindingModule;
 	private float openProgress;
 
 	/** Opens the settings of {@code module}; used by the gametest screenshot. */
@@ -73,8 +74,7 @@ public class ClickGuiScreen extends Screen {
 		boolean dragging;
 		int dragOffsetX;
 		int dragOffsetY;
-		float scroll;
-		float scrollTarget;
+		int scroll;
 
 		PanelState(ModuleCategory category, int x) {
 			this.category = category;
@@ -164,7 +164,8 @@ public class ClickGuiScreen extends Screen {
 				x + 5, y + 4, COLOR_HEADER_TEXT, true);
 
 		int height = HEADER_HEIGHT;
-		int rowY = y + HEADER_HEIGHT;
+		int rowY = y + HEADER_HEIGHT - panel.scroll;
+		int bottomLimit = this.height - 24;
 
 		for (Row row : rows) {
 			if (row.panel != panel) {
@@ -185,6 +186,18 @@ public class ClickGuiScreen extends Screen {
 			row.y = rowY;
 			boolean hovered = mouseX >= x && mouseX <= x + PANEL_WIDTH && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
 
+			if (rowY + ROW_HEIGHT > bottomLimit) {
+				// Rows below the screen are only reachable by scrolling this panel.
+				rowY += ROW_HEIGHT;
+
+				if (expanded > 0) {
+					rowY += expanded;
+				}
+
+				height += ROW_HEIGHT + expanded;
+				continue;
+			}
+
 			int background = row.module.isEnabled() ? COLOR_ROW_ON : (hovered ? COLOR_ROW_HOVER : COLOR_ROW_OFF);
 			graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1, background);
 
@@ -196,7 +209,10 @@ public class ClickGuiScreen extends Screen {
 			graphics.text(this.font, row.module.name(), x + 6, rowY + 4, COLOR_TEXT, true);
 
 			// Bind indicator and settings chevron.
-			if (row.module.key() != -1) {
+			if (bindingModule == row.module) {
+				String hint = "key...";
+				graphics.text(this.font, hint, x + PANEL_WIDTH - 12 - this.font.width(hint), rowY + 4, COLOR_ACCENT, true);
+			} else if (row.module.key() != -1) {
 				String key = keyLabel(row.module);
 				graphics.text(this.font, key, x + PANEL_WIDTH - 12 - this.font.width(key), rowY + 4, COLOR_DIM, true);
 			}
@@ -311,8 +327,6 @@ public class ClickGuiScreen extends Screen {
 				panel.dragging = true;
 				panel.dragOffsetX = (int) (mouseX - panel.x);
 				panel.dragOffsetY = (int) (mouseY - panel.y);
-				panel.y += 0; // keep windows apart
-				panel.scrollTarget = 0;
 				return true;
 			}
 		}
@@ -321,6 +335,12 @@ public class ClickGuiScreen extends Screen {
 			int x = row.panel.x;
 
 			if (mouseX >= x && mouseX <= x + PANEL_WIDTH && mouseY >= row.y && mouseY < row.y + ROW_HEIGHT) {
+				// Clicking the bind label starts capture; right-click clears the bind.
+				if (mouseX >= x + PANEL_WIDTH - 12 - 26 && mouseX < x + PANEL_WIDTH - 12) {
+					bindingModule = bindingModule == row.module ? null : row.module;
+					return true;
+				}
+
 				if (mouseX >= x + PANEL_WIDTH - 12) {
 					openModule = openModule == row.module ? null : row.module;
 					layoutRows();
@@ -375,6 +395,36 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	@Override
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+		if (super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount)) {
+			return true;
+		}
+
+		for (PanelState panel : PANELS) {
+			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_WIDTH && mouseY >= panel.y) {
+				panel.scroll = (int) Mth.clamp(panel.scroll - verticalAmount * ROW_HEIGHT, 0, maxScroll(panel));
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/** How far this panel may scroll: total content height minus visible space. */
+	private int maxScroll(PanelState panel) {
+		int content = 0;
+
+		for (Row row : rows) {
+			if (row.panel == panel) {
+				content += ROW_HEIGHT + (openModule == row.module ? settingsHeight(row.module) : 0);
+			}
+		}
+
+		int visible = Math.max(0, this.height - 24 - (panel.y + HEADER_HEIGHT));
+		return Math.max(0, content - visible);
+	}
+
+	@Override
 	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
 		for (PanelState panel : PANELS) {
 			panel.dragging = false;
@@ -398,6 +448,23 @@ public class ClickGuiScreen extends Screen {
 
 	@Override
 	public boolean keyPressed(KeyEvent event) {
+		if (bindingModule != null) {
+			if (event.key() == InputConstants.KEY_ESCAPE) {
+				bindingModule.clearKey();
+			} else {
+				bindingModule.setKey(event.key(), false);
+			}
+
+			ClientConfig.save();
+			bindingModule = null;
+			return true;
+		}
+
+		if (event.key() == InputConstants.KEY_ESCAPE) {
+			onClose();
+			return true;
+		}
+
 		return super.keyPressed(event);
 	}
 
