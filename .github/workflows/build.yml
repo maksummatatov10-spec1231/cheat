@@ -122,7 +122,7 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           set -o pipefail
-          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest-output.log
+          xvfb-run -a -s "-screen 0 1280x720x24 -extension GLX +render" ./gradlew runClientGameTest --stacktrace 2>&1 | tee gametest-output.log
 
       - name: Upload screenshots
         if: always()

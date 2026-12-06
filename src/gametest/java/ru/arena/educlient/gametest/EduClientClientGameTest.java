@@ -88,8 +88,14 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 				context.runOnClient(client -> freeCam.setEnabled(false));
 			}
 
-			context.runOnClient(client -> client.gui.setScreen(null));
-			context.waitTick();
+			// Leave the GUI first: the world context closes right after the test
+			// returns, so no screen may still be open when the level unloads.
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof ClickGuiScreen) {
+					client.gui.setScreen(null);
+				}
+			});
+			context.waitTicks(4);
 		}
 	}
 }
