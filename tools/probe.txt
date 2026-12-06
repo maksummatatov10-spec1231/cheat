@@ -1,15 +1,17 @@
-class MouseButtonEvent
-record MouseButtonEvent
-MouseButtonEvent(
-boolean mouseClicked(
-boolean mouseDragged(
-boolean mouseReleased(
-boolean mouseScrolled(
-boolean keyPressed(
-boolean charTyped(
-class KeyEvent
-record KeyEvent
-boolean isPauseScreen(
-void submitCustomGeometry(
-public static int opaque(
-outlineColor
+mouseClicked
+mouseReleased
+mouseDragged
+mouseScrolled
+MouseButtonInfo
+record MouseButtonInfo
+enum MouseButton
+InputWithModifiers
+charTyped
+isKeyDown
+LevelRenderEvents
+class LevelRenderContext
+RenderLevelStageEvent
+class ARGB
+public static int opaque
+extractRenderState\(
+GuiGraphicsExtractor
