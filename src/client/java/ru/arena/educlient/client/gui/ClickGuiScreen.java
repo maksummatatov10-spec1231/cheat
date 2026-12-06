@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public class ClickGuiScreen extends Screen {
 	// Layout in GUI units. 26.3's GUI grid is 320x240, so these stay small.
-	private static final int PANEL_W = 78;
+	private static final int PANEL_W = 76;
 	private static final int HEADER_H = 18;
 	private static final int ROW_H = 14;
 	private static final int SETTING_H = 15;
@@ -132,7 +132,7 @@ public class ClickGuiScreen extends Screen {
 
 		if (panels.isEmpty()) {
 			// Four categories side by side: 4 x 76 + 3 x 3 = 313 of 320 GUI units.
-			int gap = 2;
+			int gap = 3;
 			int width = PANEL_W;
 			int total = width * 4 + gap * 3;
 			int startX = Math.max(3, (this.width - total) / 2);
@@ -281,18 +281,7 @@ public class ClickGuiScreen extends Screen {
 			}
 
 			int nameColor = row.module.isEnabled() ? ACCENT : TEXT;
-			String moduleName = row.module.name();
-			int nameLimit = width - 22;
-
-			if (this.font.width(moduleName) > nameLimit) {
-				while (this.font.width(moduleName + "...") > nameLimit && moduleName.length() > 1) {
-					moduleName = moduleName.substring(0, moduleName.length() - 1);
-				}
-
-				moduleName = moduleName + "...";
-			}
-
-			graphics.text(this.font, moduleName, x + 7, rowTop + 4, nameColor, true);
+			graphics.text(this.font, row.module.name(), x + 8, rowTop + 4, nameColor, true);
 
 			String key = keyLabel(row.module);
 
