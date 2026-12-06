@@ -26,6 +26,7 @@ import ru.arena.educlient.client.module.modules.FullBrightModule;
 import ru.arena.educlient.client.module.modules.HudModuleToggle;
 import ru.arena.educlient.client.module.modules.NoBobbingModule;
 import ru.arena.educlient.client.module.modules.PlaytimeModule;
+import ru.arena.educlient.client.module.modules.GlowEspModule;
 import ru.arena.educlient.client.module.modules.PlayerEspModule;
 import ru.arena.educlient.client.module.modules.ServerModule;
 import ru.arena.educlient.client.module.modules.TooltipsModule;
@@ -81,6 +82,7 @@ public class EduClientClient implements ClientModInitializer {
 		ModuleManager.register(new FullBrightModule());
 		ModuleManager.register(new FreeCamModule());
 		ModuleManager.register(new PlayerEspModule());
+		ModuleManager.register(new GlowEspModule());
 		ModuleManager.register(new NoBobbingModule());
 	}
 
@@ -96,6 +98,10 @@ public class EduClientClient implements ClientModInitializer {
 
 		if (ModuleManager.byName("PlayerESP") instanceof PlayerEspModule esp && esp.isEnabled()) {
 			esp.tick(client);
+		}
+
+		if (ModuleManager.byName("GlowESP") instanceof GlowEspModule glow && glow.isEnabled()) {
+			glow.tick(client);
 		}
 
 		if (ModuleManager.byName("FreeCam") instanceof FreeCamModule freeCam && freeCam.isActive() && client.player != null) {

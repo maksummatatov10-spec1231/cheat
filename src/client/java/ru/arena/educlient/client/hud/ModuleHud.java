@@ -21,6 +21,10 @@ public final class ModuleHud {
 	private static final HudModuleToggle MASTER = findMaster();
 	private static final List<HudModule> ELEMENTS = findElements();
 
+	/** Smoothed watermark slide-in, 0..1. */
+	private static float watermarkProgress;
+	private static long lastFrameNanos = -1;
+
 	private ModuleHud() {
 	}
 
@@ -46,6 +50,26 @@ public final class ModuleHud {
 		return result;
 	}
 
+	/** Seconds since the previous HUD frame, clamped so tab-outs do not jump. */
+	private static float frameDelta() {
+		long now = System.nanoTime();
+
+		if (lastFrameNanos < 0) {
+			lastFrameNanos = now;
+			return 0.016f;
+		}
+
+		float delta = (now - lastFrameNanos) / 1_000_000_000.0f;
+		lastFrameNanos = now;
+		return Math.min(delta, 0.1f);
+	}
+
+	/** Scales the alpha channel of an ARGB colour by {@code factor} (0..1). */
+	private static int fade(int argb, float factor) {
+		int alpha = Math.round(((argb >>> 24) & 0xFF) * factor);
+		return (alpha << 24) | (argb & 0xFFFFFF);
+	}
+
 	/** Registered with {@code HudElementRegistry}; runs every frame. */
 	public static void extract(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
 		Minecraft client = Minecraft.getInstance();
@@ -59,8 +83,16 @@ public final class ModuleHud {
 			return;
 		}
 
+		float delta = frameDelta();
+
+		// Watermark slides in from the right and fades in on world join.
+		watermarkProgress = Math.min(1.0f, watermarkProgress + delta * 2.0f);
+		float eased = 1.0f - (1.0f - watermarkProgress) * (1.0f - watermarkProgress);
+
 		String watermark = EduClient.MOD_NAME + " " + EduClient.TARGET_MC;
-		graphics.text(client.font, watermark, graphics.guiWidth() - 4 - client.font.width(watermark), 2, 0xFF55FFFF, true);
+		int baseX = graphics.guiWidth() - 4 - client.font.width(watermark);
+		int slide = Math.round((1.0f - eased) * 40.0f);
+		graphics.text(client.font, watermark, baseX + slide, 2, fade(0xFF55FFFF, eased), true);
 
 		// Array list of active modules, top-right under the watermark.
 		int y = 14;
@@ -73,7 +105,8 @@ public final class ModuleHud {
 			String name = module.name();
 
 			if (!(module instanceof HudModule)) {
-				graphics.text(client.font, name, graphics.guiWidth() - 4 - client.font.width(name), y, 0xFF55FF55, true);
+				graphics.text(client.font, name, graphics.guiWidth() - 4 - client.font.width(name) + slide, y,
+						fade(0xFF55FF55, eased), true);
 				y += 10;
 			}
 		}

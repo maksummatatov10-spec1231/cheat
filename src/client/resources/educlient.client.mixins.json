@@ -1,0 +1,14 @@
+{
+	"required": true,
+	"package": "ru.arena.educlient.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"EntityTeamColorMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

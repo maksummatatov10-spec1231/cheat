@@ -3,5 +3,6 @@
 	"key.educlient.clickgui": "Открыть меню (ClickGUI)",
 	"category.educlient.render": "Рендер",
 	"category.educlient.hud": "HUD",
-	"category.educlient.client": "Клиент"
+	"category.educlient.client": "Клиент",
+	"module.educlient.glowesp": "Glow ESP"
 }
