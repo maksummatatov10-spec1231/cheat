@@ -20,16 +20,6 @@ repositories {
 	}
 }
 
-// Loom registers MavenRepo while the script is evaluated, so a repository added
-// above can end up behind it. Re-adding the mirror after evaluation puts it in
-// front for the configurations Loom creates later.
-gradle.projectsEvaluated {
-	project.repositories.addFirst(project.repositories.maven {
-		name = 'MavenCentralMirrorFirst'
-		url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
-	})
-}
-
 loom {
 	// Client-only code lives in src/client; the compiler then rejects client classes in src/main.
 	splitEnvironmentSourceSets()

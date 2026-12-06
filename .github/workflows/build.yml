@@ -33,8 +33,17 @@ jobs:
 
       - name: Build
         run: |
+          # Maven Central answers 429 to shared CI IPs fairly often; the failure
+          # is transient, so retry a few times instead of failing the pipeline.
           set -o pipefail
-          ./gradlew build --stacktrace 2>&1 | tee build-output.log
+          for attempt in 1 2 3; do
+            echo "=== build attempt ${attempt} ===" | tee -a build-output.log
+            if ./gradlew build --stacktrace 2>&1 | tee -a build-output.log; then
+              exit 0
+            fi
+            sleep 30
+          done
+          exit 1
 
       - name: Upload jar
         if: success()
