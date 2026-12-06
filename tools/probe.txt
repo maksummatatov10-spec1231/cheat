@@ -1,11 +1,8 @@
-multiPlayerGameMode
-gameMode\(\)
-interactionManager
-class MultiPlayerGameMode
-attack\(final Player
-swing\(
-swingArm
+MultiPlayerGameMode
+public .*GameMode .*\(\)
+new MultiPlayerGameMode
+swing\(InteractionHand
+SwingAnimation
 fallDistance
 getFallDistance
-setFallDistance
-class Minecraft
+double fallDistance
