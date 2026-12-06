@@ -20,23 +20,14 @@ repositories {
 	}
 }
 
-// Same idea, applied to the repositories Loom registers: make the mirror the
-// first place every dependency is looked up.
-allprojects {
-	repositories {
-		maven {
-			name = 'MavenCentralMirrorFirst'
-			url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
-		}
-	}
-
-	configurations.configureEach {
-		resolutionStrategy {
-			// Annotations is only needed at compile time and vendors a copy in
-			// the mirror; pinning it avoids a 429 on the canonical repository.
-			force 'org.jetbrains:annotations:26.0.2'
-		}
-	}
+// Loom registers MavenRepo while the script is evaluated, so a repository added
+// above can end up behind it. Re-adding the mirror after evaluation puts it in
+// front for the configurations Loom creates later.
+gradle.projectsEvaluated {
+	project.repositories.addFirst(project.repositories.maven {
+		name = 'MavenCentralMirrorFirst'
+		url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+	})
 }
 
 loom {
