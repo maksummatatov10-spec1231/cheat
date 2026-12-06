@@ -87,7 +87,7 @@ public abstract class CombatModule extends Module {
 	 * manager + fall-distance bookkeeping) only has to be right once.
 	 */
 	protected void attack(Minecraft client, LocalPlayer player, LivingEntity target) {
-		net.minecraft.client.multiplayer.MultiPlayerGameMode gameMode = client.gameMode();
+		net.minecraft.client.multiplayer.MultiPlayerGameMode gameMode = client.gameMode;
 
 		if (gameMode == null) {
 			return;
@@ -96,9 +96,10 @@ public abstract class CombatModule extends Module {
 		gameMode.attack(player, target);
 	}
 
-	/** Swings the main hand, falling back to the attack key animation. */
+	/** Swings the main hand with 26.3's three-argument swing call. */
 	protected void swingArm(Minecraft client, LocalPlayer player) {
-		player.swing(InteractionHand.MAIN_HAND);
+		player.swing(InteractionHand.MAIN_HAND,
+				net.minecraft.world.entity.SwingAnimation.DEFAULT, false);
 	}
 
 	/** Guard used by every combat module before it touches the world. */

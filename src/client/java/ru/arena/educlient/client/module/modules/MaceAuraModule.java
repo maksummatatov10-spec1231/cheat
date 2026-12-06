@@ -38,7 +38,7 @@ public class MaceAuraModule extends CombatModule {
 			return;
 		}
 
-		if (smashOnly.get() && player.getFallDistance() < minFallDistance.getInt()) {
+		if (smashOnly.get() && player.fallDistance < minFallDistance.getInt()) {
 			rotation.release(player);
 			return;
 		}

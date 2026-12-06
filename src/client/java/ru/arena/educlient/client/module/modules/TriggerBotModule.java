@@ -50,7 +50,7 @@ public class TriggerBotModule extends CombatModule {
 			return;
 		}
 
-		if (!ru.arena.educlient.client.combat.TargetManager.passesChecks(player, target, critsOnly,
+		if (!ru.arena.educlient.client.combat.TargetManager.passesChecks(player, target, critsOnly.get(),
 				onlyVisible.get(), requireHurtTime.get())) {
 			return;
 		}
