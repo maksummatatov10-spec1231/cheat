@@ -60,7 +60,9 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 					}
 				}
 			});
-			context.waitTicks(12);
+			// Rendering happens per frame, ticks alone do not advance the GUI
+			// animation; wait long enough for the expansion lerp to finish.
+			context.waitTicks(40);
 			context.takeScreenshot("educlient-glowesp-settings");
 
 			Module freeCam = ModuleManager.byName("FreeCam");
