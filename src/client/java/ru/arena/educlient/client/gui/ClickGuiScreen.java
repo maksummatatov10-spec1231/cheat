@@ -936,6 +936,21 @@ public class ClickGuiScreen extends Screen {
 		return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
 	}
 
+	/** Truncates a label with an ellipsis so it never collides with a control. */
+	private String clip(String text, int maxWidth) {
+		if (this.font.width(text) <= maxWidth) {
+			return text;
+		}
+
+		String result = text;
+
+		while (!result.isEmpty() && this.font.width(result) > maxWidth) {
+			result = result.substring(0, result.length() - 1);
+		}
+
+		return result;
+	}
+
 	/** 1px rectangle outline using four fills (GuiGraphicsExtractor has fill only). */
 	private static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
 		graphics.fill(x, y, x + width, y + 1, color);
