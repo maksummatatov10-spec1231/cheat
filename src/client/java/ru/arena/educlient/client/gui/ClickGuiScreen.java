@@ -198,6 +198,8 @@ public class ClickGuiScreen extends Screen {
 		String footer = EduClient.MOD_NAME + "  " + EduClient.TARGET_MC + "  |  RSHIFT to close";
 		graphics.text(this.font, footer, 6, this.height - 11, TEXT_DIM, true);
 
+		extractDescription(graphics, mouseX, mouseY);
+
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 	}
 
@@ -278,7 +280,7 @@ public class ClickGuiScreen extends Screen {
 				graphics.fill(x + 2, rowTop, x + width, rowTop + ROW_H, MODULE_HOVER);
 			}
 
-			int nameColor = row.module.isEnabled() ? TEXT : TEXT_DIM;
+			int nameColor = row.module.isEnabled() ? ACCENT : TEXT;
 			graphics.text(this.font, row.module.name(), x + 8, rowTop + 4, nameColor, true);
 
 			String key = keyLabel(row.module);
@@ -474,6 +476,67 @@ public class ClickGuiScreen extends Screen {
 		}
 
 		graphics.text(this.font, "LMB pick, ESC close", px + 6, py + ColorEditor.HEIGHT + 2, TEXT_DIM, true);
+	}
+
+	/** Hover tooltip with the module description, like LiquidBounce's description box. */
+	private void extractDescription(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		if (activeTab != 0) {
+			return;
+		}
+
+		for (Row row : rows) {
+			if (!row.hovered || row.module.description().isEmpty()) {
+				continue;
+			}
+
+			List<String> lines = wrap(row.module.description(), 150);
+			int width = 0;
+
+			for (String line : lines) {
+				width = Math.max(width, this.font.width(line));
+			}
+
+			int boxW = width + 10;
+			int boxH = lines.size() * 10 + 6;
+			int boxX = Math.min(mouseX + 8, this.width - boxW - 4);
+			int boxY = Math.min(mouseY + 10, this.height - boxH - 14);
+
+			graphics.fill(boxX - 1, boxY - 1, boxX + boxW + 1, boxY + boxH + 1, BASE_50);
+			graphics.fill(boxX, boxY, boxX + boxW, boxY + boxH, 0xF2000000);
+			graphics.fill(boxX, boxY, boxX + 2, boxY + boxH, ACCENT);
+
+			int lineY = boxY + 4;
+
+			for (String line : lines) {
+				graphics.text(this.font, line, boxX + 7, lineY, TEXT_DIM, true);
+				lineY += 10;
+			}
+
+			return;
+		}
+	}
+
+	/** Greedy word wrap for the description tooltip. */
+	private List<String> wrap(String text, int maxWidth) {
+		List<String> lines = new ArrayList<>();
+		StringBuilder line = new StringBuilder();
+
+		for (String word : text.split(" ")) {
+			String candidate = line.isEmpty() ? word : line + " " + word;
+
+			if (this.font.width(candidate) > maxWidth && !line.isEmpty()) {
+				lines.add(line.toString());
+				line = new StringBuilder(word);
+			} else {
+				line = new StringBuilder(candidate);
+			}
+		}
+
+		if (!line.isEmpty()) {
+			lines.add(line.toString());
+		}
+
+		return lines;
 	}
 
 	// ------------------------------------------------------------------
