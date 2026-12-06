@@ -26,7 +26,11 @@ import ru.arena.educlient.client.module.modules.FullBrightModule;
 import ru.arena.educlient.client.module.modules.HudModuleToggle;
 import ru.arena.educlient.client.module.modules.NoBobbingModule;
 import ru.arena.educlient.client.module.modules.PlaytimeModule;
+import ru.arena.educlient.client.module.modules.ElytraTargetModule;
 import ru.arena.educlient.client.module.modules.GlowEspModule;
+import ru.arena.educlient.client.module.modules.KillAuraModule;
+import ru.arena.educlient.client.module.modules.MaceAuraModule;
+import ru.arena.educlient.client.module.modules.TriggerBotModule;
 import ru.arena.educlient.client.module.modules.PlayerEspModule;
 import ru.arena.educlient.client.module.modules.ServerModule;
 import ru.arena.educlient.client.module.modules.TooltipsModule;
@@ -70,6 +74,11 @@ public class EduClientClient implements ClientModInitializer {
 	}
 
 	private void registerModules() {
+		ModuleManager.register(new KillAuraModule());
+		ModuleManager.register(new TriggerBotModule());
+		ModuleManager.register(new ElytraTargetModule());
+		ModuleManager.register(new MaceAuraModule());
+
 		ModuleManager.register(new ClickGuiModule());
 		ModuleManager.register(new HudModuleToggle());
 		ModuleManager.register(new TooltipsModule());
@@ -104,6 +113,8 @@ public class EduClientClient implements ClientModInitializer {
 			glow.tick(client);
 		}
 
+		tickCombat(client);
+
 		if (ModuleManager.byName("FreeCam") instanceof FreeCamModule freeCam && freeCam.isActive() && client.player != null) {
 			freeCam.move(
 					client.options.keyUp.isDown(),
@@ -115,6 +126,25 @@ public class EduClientClient implements ClientModInitializer {
 					client.player.getYRot(),
 					client.player.getXRot()
 			);
+		}
+	}
+
+	/** Runs the combat modules; each one no-ops outside a local world. */
+	private void tickCombat(Minecraft client) {
+		if (ModuleManager.byName("KillAura") instanceof KillAuraModule killAura && killAura.isEnabled()) {
+			killAura.tick(client);
+		}
+
+		if (ModuleManager.byName("TriggerBot") instanceof TriggerBotModule triggerBot && triggerBot.isEnabled()) {
+			triggerBot.tick(client);
+		}
+
+		if (ModuleManager.byName("ElytraTarget") instanceof ElytraTargetModule elytra && elytra.isEnabled()) {
+			elytra.tick(client);
+		}
+
+		if (ModuleManager.byName("MaceAura") instanceof MaceAuraModule maceAura && maceAura.isEnabled()) {
+			maceAura.tick(client);
 		}
 	}
 

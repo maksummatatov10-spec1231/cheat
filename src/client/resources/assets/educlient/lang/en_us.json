@@ -4,5 +4,10 @@
 	"category.educlient.render": "Render",
 	"category.educlient.hud": "HUD",
 	"category.educlient.client": "Client",
-	"module.educlient.glowesp": "Glow ESP"
+	"module.educlient.glowesp": "Glow ESP",
+	"category.educlient.combat": "Combat",
+	"module.educlient.killaura": "KillAura",
+	"module.educlient.triggerbot": "TriggerBot",
+	"module.educlient.elytratarget": "Elytra Target",
+	"module.educlient.maceaura": "Mace Aura"
 }

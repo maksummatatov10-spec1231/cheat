@@ -32,7 +32,7 @@ import java.util.Locale;
  */
 public class ClickGuiScreen extends Screen {
 	// Layout in GUI units. 26.3's GUI grid is 320x240, so these stay small.
-	private static final int PANEL_W = 122;
+	private static final int PANEL_W = 76;
 	private static final int HEADER_H = 18;
 	private static final int ROW_H = 14;
 	private static final int SETTING_H = 15;
@@ -131,19 +131,19 @@ public class ClickGuiScreen extends Screen {
 		});
 
 		if (panels.isEmpty()) {
-			int gap = 4;
-			int total = PANEL_W * 3 + gap * 2;
-			int startX = Math.max(4, (this.width - total) / 2);
+			// Four categories side by side: 4 x 76 + 3 x 3 = 313 of 320 GUI units.
+			int gap = 3;
+			int width = PANEL_W;
+			int total = width * 4 + gap * 3;
+			int startX = Math.max(3, (this.width - total) / 2);
 
 			for (ModuleCategory category : ModuleCategory.values()) {
-				if (category == ModuleCategory.CLIENT || category == ModuleCategory.RENDER || category == ModuleCategory.HUD) {
-					PanelState panel = new PanelState();
-					panel.category = category;
-					panel.x = startX;
-					panel.y = 40;
-					startX += PANEL_W + gap;
-					panels.add(panel);
-				}
+				PanelState panel = new PanelState();
+				panel.category = category;
+				panel.x = startX;
+				panel.y = 40;
+				startX += width + gap;
+				panels.add(panel);
 			}
 		} else {
 			for (PanelState panel : panels) {
@@ -882,7 +882,9 @@ public class ClickGuiScreen extends Screen {
 
 	private static String categoryName(ModuleCategory category) {
 		String key = Component.translatable(category.translationKey()).getString();
-		return key;
+
+		// Four panels have to share 320 GUI units, so long category names are cut.
+		return key.length() > 9 ? key.substring(0, 9) : key;
 	}
 
 	/** HSV to packed RGB; kept local so the picker has no external dependency. */

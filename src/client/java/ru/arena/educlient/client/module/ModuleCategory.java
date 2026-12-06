@@ -1,10 +1,11 @@
 package ru.arena.educlient.client.module;
 
 /**
- * Categories used by the ClickGUI. Kept deliberately small and harmless:
- * there is no combat / movement / exploit category in this educational build.
+ * Categories used by the ClickGUI. Combat modules only act in singleplayer and
+ * in the client's own test worlds; see {@code CombatModule#allowedHere}.
  */
 public enum ModuleCategory {
+	COMBAT("combat"),
 	RENDER("render"),
 	HUD("hud"),
 	CLIENT("client");
