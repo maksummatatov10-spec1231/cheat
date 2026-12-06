@@ -65,6 +65,20 @@ public class EduClientClientGameTest implements FabricClientGameTest {
 			context.waitTicks(40);
 			context.takeScreenshot("educlient-glowesp-settings");
 
+			// Open the inline HSV colour picker of the player colour setting.
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof ClickGuiScreen gui) {
+					gui.openColorPicker("GlowESP", "playerColor");
+				}
+			});
+			context.waitTicks(6);
+			context.takeScreenshot("educlient-colour-picker");
+			context.runOnClient(client -> {
+				if (client.gui.screen() instanceof ClickGuiScreen gui) {
+					gui.closeColorPicker();
+				}
+			});
+
 			Module freeCam = ModuleManager.byName("FreeCam");
 
 			if (freeCam != null) {

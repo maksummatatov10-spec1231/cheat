@@ -140,7 +140,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out/screenshots
-          find . -path ./.git -prune -o -type f -name '*.png' -path '*screenshot*' -print -exec cp {} out/screenshots/ \; || true
+          # Only the run directory, never docs/ - copying docs/screenshots here
+          # would republish the committed (older) images instead of this run's.
+          find build/run -type f -name '*.png' 2>/dev/null -exec cp {} out/screenshots/ \; || true
           cp gametest-output.log out/ 2>/dev/null || true
           if [ -z "$(ls -A out/screenshots)" ]; then echo "no screenshots" > out/screenshots/README.txt; fi
           cd out

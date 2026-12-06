@@ -24,69 +24,63 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * ClickGUI in the spirit of a modern client menu, written from scratch (MIT).
- *
- * <p>One draggable window per category. A module row toggles the module; the
- * chevron expands an animated settings panel with toggles, a range stepper and
- * a colour palette. Long windows scroll with the mouse wheel.</p>
+ * Tabbed ClickGUI in the style of the LiquidBounce theme, written from scratch
+ * (LiquidBounce is GPL-3.0, so this file is an independent Java implementation
+ * of the same visual language: pill tab bar, translucent panels with a 2px
+ * accent border, hover-highlighted module rows, smooth accordion settings,
+ * range sliders, a colour row that opens an inline HSV picker).
  */
 public class ClickGuiScreen extends Screen {
-	private static final int PANEL_WIDTH = 144;
-	private static final int HEADER_HEIGHT = 15;
-	private static final int ROW_HEIGHT = 13;
-	private static final int LINE_HEIGHT = 10;
+	// Layout in GUI units. 26.3's GUI grid is 320x240, so these stay small.
+	private static final int PANEL_W = 150;
+	private static final int HEADER_H = 18;
+	private static final int ROW_H = 14;
+	private static final int SETTING_H = 15;
+	private static final int TAB_H = 16;
 
-	private static final int COLOR_BG = 0xFF141414;
-	private static final int COLOR_HEADER = 0xFF17706F;
-	private static final int COLOR_HEADER_TEXT = 0xFFB8FFFF;
-	private static final int COLOR_ROW_ON = 0xFF2E6B33;
-	private static final int COLOR_ROW_OFF = 0xFF262626;
-	private static final int COLOR_ROW_HOVER = 0xFF343434;
-	private static final int COLOR_TEXT = 0xFFFFFFFF;
-	private static final int COLOR_DIM = 0xFFAAAAAA;
-	private static final int COLOR_ACCENT = 0xFF55FFFF;
+	/** LiquidBounce theme tokens (src-theme/src/colors.scss). */
+	private static final int ACCENT = 0xFF4677FF;
+	private static final int BASE_90 = 0xE6000000;
+	private static final int BASE_80 = 0xCC000000;
+	private static final int BASE_50 = 0x80000000;
+	private static final int MODULE_HOVER = 0xD9000000;
+	private static final int TEXT = 0xFFFFFFFF;
+	private static final int TEXT_DIM = 0xFFD3D3D3;
 
-	/** Vivid palette used by colour settings: red, orange, yellow, green-yellow,
-	 *  green, mint, cyan, sky, blue, violet, magenta, pink, white. */
-	private static final int[] PALETTE = {
-			0xFF5555, 0xFF9A3C, 0xFFD75F, 0xFFFFD75F, 0xFFA0FF4B, 0xFF4BFF7A,
-			0xFF3CFFC8, 0xFF4BD2FF, 0xFF4B7CFF, 0xFF8A4BFF, 0xFFFF4BEA, 0xFFFF8FCB,
-			0xFFFFFFFF
-	};
-
-	private static final PanelState[] PANELS = {
-			new PanelState(ModuleCategory.RENDER, 10),
-			new PanelState(ModuleCategory.HUD, 160),
-			new PanelState(ModuleCategory.CLIENT, 310)
-	};
+	private static final String[] TAB_NAMES = {"ClickGUI", "HUD Editor"};
 
 	private final List<Row> rows = new ArrayList<>();
+	private final List<PanelState> panels = new ArrayList<>();
 	private EditBox searchBox;
 	private String filter = "";
+	private int activeTab;
+
 	private Module openModule;
 	private Module bindingModule;
+	private ColorSetting pickerSetting;
+	private PanelState pickerPanel;
+	private ColorEditor picker;
 
+	/** Per-frame layout state of one category window. */
 	private static final class PanelState {
-		final ModuleCategory category;
+		ModuleCategory category;
 		int x;
 		int y = 26;
+		int scroll;
 		boolean dragging;
-		int dragOffsetX;
-		int dragOffsetY;
-		int scroll = 0;
-		int contentBottom = 0;
-
-		PanelState(ModuleCategory category, int x) {
-			this.category = category;
-			this.x = x;
-		}
+		int grabX;
+		int grabY;
+		int top;
+		int bottom;
 	}
 
 	private static final class Row {
 		final Module module;
 		final PanelState panel;
-		int y;
+		int top;
+		int bottom;
 		float expansion;
+		boolean hovered;
 
 		Row(Module module, PanelState panel) {
 			this.module = module;
@@ -98,20 +92,65 @@ public class ClickGuiScreen extends Screen {
 		super(Component.literal(EduClient.MOD_NAME));
 	}
 
-	/** Opens the settings of {@code module}; used by the gametest screenshot. */
+	/** Opens a module's settings; used by the gametest screenshot. */
 	public void openSettings(Module module) {
 		this.openModule = module;
 		layoutRows();
 	}
 
+	/** Opens the colour picker of a module setting; used by the gametest. */
+	public void openColorPicker(String moduleName, String settingId) {
+		Module module = ModuleManager.byName(moduleName);
+		openSettings(module);
+
+		if (module == null) {
+			return;
+		}
+
+		for (Setting<?> setting : module.settings()) {
+			if (setting instanceof ColorSetting color && setting.id().equals(settingId)) {
+				openPicker(color, this.width / 2 - 48, this.height / 2 - 60);
+				return;
+			}
+		}
+	}
+
+	/** Closes the colour picker; used by the gametest. */
+	public void closeColorPicker() {
+		closePicker();
+	}
+
 	@Override
 	protected void init() {
-		this.searchBox = this.addRenderableWidget(new EditBox(this.font, 6, 5, 148, 14, Component.literal("Search")));
+		this.searchBox = this.addRenderableWidget(new EditBox(this.font, (this.width - 140) / 2, 6, 140, 14,
+				Component.literal("Search")));
 		this.searchBox.setValue(filter);
 		this.searchBox.setResponder(value -> {
 			filter = value;
 			layoutRows();
 		});
+
+		if (panels.isEmpty()) {
+			int gap = 6;
+			int total = PANEL_W * 3 + gap * 2;
+			int startX = Math.max(4, (this.width - total) / 2);
+
+			for (ModuleCategory category : ModuleCategory.values()) {
+				if (category == ModuleCategory.CLIENT || category == ModuleCategory.RENDER || category == ModuleCategory.HUD) {
+					PanelState panel = new PanelState();
+					panel.category = category;
+					panel.x = startX;
+					panel.y = 46;
+					startX += PANEL_W + gap;
+					panels.add(panel);
+				}
+			}
+		} else {
+			for (PanelState panel : panels) {
+				panel.y = Math.min(panel.y, this.height - 40);
+			}
+		}
+
 		layoutRows();
 	}
 
@@ -119,8 +158,8 @@ public class ClickGuiScreen extends Screen {
 		rows.clear();
 		String needle = filter.trim().toLowerCase(Locale.ROOT);
 
-		for (PanelState panel : PANELS) {
-			int y = panel.y + HEADER_HEIGHT - panel.scroll + 2;
+		for (PanelState panel : panels) {
+			int top = panel.y + HEADER_H + 1;
 
 			for (Module module : ModuleManager.byCategory(panel.category)) {
 				if (!needle.isEmpty() && !module.name().toLowerCase(Locale.ROOT).contains(needle)) {
@@ -128,37 +167,90 @@ public class ClickGuiScreen extends Screen {
 				}
 
 				Row row = new Row(module, panel);
-				row.y = y;
+				row.top = top;
 				rows.add(row);
-				y += ROW_HEIGHT;
+				top += ROW_H;
 			}
 		}
 	}
 
+	// ------------------------------------------------------------------
+	// Rendering
+	// ------------------------------------------------------------------
+
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
-		graphics.fill(0, 0, this.width, this.height, 0x78000000);
+		boolean pickerMode = activeTab == 1;
+		graphics.fill(0, 0, this.width, this.height, pickerMode ? 0xCC050505 : 0x99050505);
 
-		String footer = EduClient.MOD_NAME + "  " + EduClient.TARGET_MC;
-		graphics.text(this.font, footer, 6, this.height - 11, COLOR_DIM, true);
+		extractTabs(graphics, mouseX, mouseY);
 
-		for (PanelState panel : PANELS) {
-			extractPanel(graphics, panel, mouseX, mouseY, delta);
+		if (!pickerMode) {
+			for (PanelState panel : panels) {
+				extractPanel(graphics, panel, mouseX, mouseY, delta);
+			}
+		} else {
+			extractHudEditor(graphics, mouseX, mouseY);
 		}
+
+		extractPicker(graphics, mouseX, mouseY);
+
+		String footer = EduClient.MOD_NAME + "  " + EduClient.TARGET_MC + "  |  RSHIFT to close";
+		graphics.text(this.font, footer, 6, this.height - 11, TEXT_DIM, true);
 
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 	}
 
+	private void extractTabs(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		int contentWidth = 0;
+
+		for (String tab : TAB_NAMES) {
+			contentWidth += this.font.width(tab) + 18;
+		}
+
+		int x = (this.width - contentWidth) / 2 - 4;
+		int y = 2;
+		int height = TAB_H;
+		graphics.fill(x, y, x + contentWidth + 8, y + height, BASE_90);
+		graphics.fill(x, y + height - 1, x + contentWidth + 8, y + height, ACCENT);
+
+		for (int i = 0; i < TAB_NAMES.length; i++) {
+			String tab = TAB_NAMES[i];
+			int width = this.font.width(tab) + 18;
+			boolean hovered = mouseX >= x && mouseX <= x + width && mouseY >= y && mouseY < y + height;
+
+			if (i == activeTab) {
+				graphics.fill(x, y, x + width, y + height - 1, ACCENT);
+			} else if (hovered) {
+				graphics.fill(x, y, x + width, y + height - 1, BASE_50);
+			}
+
+			int textColor = i == activeTab ? TEXT : (hovered ? TEXT : TEXT_DIM);
+			graphics.text(this.font, tab, x + 9, y + 4, textColor, true);
+			x += width;
+		}
+	}
+
 	private void extractPanel(GuiGraphicsExtractor graphics, PanelState panel, int mouseX, int mouseY, float delta) {
 		int x = panel.x;
-		int headerY = panel.y;
+		int width = PANEL_W;
 
-		// Window body, then header and accent border on top of it.
-		graphics.fill(x, headerY, x + PANEL_WIDTH, headerY + HEADER_HEIGHT, COLOR_HEADER);
-		graphics.text(this.font, titleCase(panel.category), x + 5, headerY + 3, COLOR_HEADER_TEXT, true);
+		// Header.
+		graphics.fill(x, panel.y, x + width, panel.y + HEADER_H, BASE_90);
+		graphics.fill(x, panel.y + HEADER_H - 2, x + width, panel.y + HEADER_H, ACCENT);
+		graphics.text(this.font, categoryName(panel.category), x + 8, panel.y + 5, TEXT, true);
+		graphics.text(this.font, "v", x + width - 12, panel.y + 5, TEXT_DIM, true);
 
-		int rowY = headerY + HEADER_HEIGHT + 2 - panel.scroll;
-		int visibleBottom = this.height - 14;
+		// Body background.
+		int bodyTop = panel.y + HEADER_H;
+		int bodyBottom = panel.y + HEADER_H + Math.max(rowsHeight(panel), 20);
+		graphics.fill(x, bodyTop, x + width, bodyBottom, BASE_80);
+
+		int rowTop = panel.y + HEADER_H + 1 - panel.scroll;
+		panel.top = rowTop;
+		int visibleBottom = this.height - 16;
+
+		graphics.enableScissor(x, bodyTop, x + width, Math.min(visibleBottom, Math.max(bodyBottom + 2, bodyTop + 8)));
 
 		for (Row row : rows) {
 			if (row.panel != panel) {
@@ -166,107 +258,222 @@ public class ClickGuiScreen extends Screen {
 			}
 
 			float target = openModule == row.module ? 1.0f : 0.0f;
-			row.expansion = Mth.lerp(0.45f, row.expansion, target);
+			row.expansion = Mth.lerp(0.4f, row.expansion, target);
 
-			if (row.expansion < 0.02f && target == 0) {
+			if (target == 0 && row.expansion < 0.02f) {
 				row.expansion = 0;
 			}
 
-			int settingsPx = Math.round(settingsHeight(row.module) * row.expansion);
+			row.top = rowTop;
+			int settingsHeight = Math.round(settingsHeight(row.module) * row.expansion);
+			row.bottom = rowTop + ROW_H + settingsHeight;
+			row.hovered = mouseX >= x && mouseX <= x + width && mouseY >= rowTop && mouseY < rowTop + ROW_H;
 
-			// Background behind the rows is drawn as one block for a cleaner look.
-			graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1,
-					row.module.isEnabled() ? COLOR_ROW_ON : COLOR_ROW_OFF);
-
-			boolean hovered = mouseX >= x && mouseX <= x + PANEL_WIDTH && mouseY >= rowY && mouseY < rowY + ROW_HEIGHT;
-
-			if (hovered && !row.module.isEnabled()) {
-				graphics.fill(x + 1, rowY, x + PANEL_WIDTH - 1, rowY + ROW_HEIGHT - 1, COLOR_ROW_HOVER);
-			}
-
+			// Row: enabled modules get an accent left bar, hover gets a lighter fill.
 			if (row.module.isEnabled()) {
-				graphics.fill(x + 1, rowY, x + 3, rowY + ROW_HEIGHT - 1, COLOR_ACCENT);
+				graphics.fill(x, rowTop, x + 2, rowTop + ROW_H, ACCENT);
 			}
 
-			graphics.text(this.font, row.module.name(), x + 6, rowY + 2, COLOR_TEXT, true);
-
-			boolean hasSettings = !row.module.settings().isEmpty();
-			String right = bindingModule == row.module ? "..." : (openModule == row.module ? "v" : (hasSettings ? ">" : ""));
-
-			if (row.module.key() != -1 && bindingModule != row.module) {
-				String key = keyLabel(row.module);
-				graphics.text(this.font, key, x + PANEL_WIDTH - 12 - this.font.width(key), rowY + 2, COLOR_DIM, true);
+			if (row.hovered) {
+				graphics.fill(x + 2, rowTop, x + width, rowTop + ROW_H, MODULE_HOVER);
 			}
 
-			graphics.text(this.font, right, x + PANEL_WIDTH - 9, rowY + 2, COLOR_DIM, true);
+			int nameColor = row.module.isEnabled() ? TEXT : TEXT_DIM;
+			graphics.text(this.font, row.module.name(), x + 8, rowTop + 4, nameColor, true);
 
-			row.y = rowY;
-			rowY += ROW_HEIGHT;
+			String key = keyLabel(row.module);
 
-			if (settingsPx > 0) {
-				extractSettings(graphics, row, x, rowY, settingsPx);
-				rowY += settingsPx;
+			if (!key.isEmpty()) {
+				graphics.text(this.font, key, x + width - 14 - this.font.width(key), rowTop + 4, TEXT_DIM, true);
+			}
+
+			// Chevron: "+" collapsed, "-" expanded, like LiquidBounce's expand icon.
+			String chevron = openModule == row.module ? "-" : "+";
+
+			if (!row.module.settings().isEmpty()) {
+				graphics.text(this.font, chevron, x + width - 10, rowTop + 4, TEXT_DIM, true);
+			}
+
+			rowTop += ROW_H;
+
+			if (settingsHeight > 0) {
+				extractSettings(graphics, row, x, rowTop, row.expansion, width);
+				rowTop += settingsHeight;
 			}
 		}
 
-		panel.contentBottom = rowY;
+		graphics.disableScissor();
 
-		if (panel.contentBottom < visibleBottom) {
-			graphics.fill(x + 1, panel.contentBottom, x + PANEL_WIDTH - 1, panel.contentBottom + 3, COLOR_BG);
+		// Border drawn last so rows can never bleed outside the panel.
+		int borderBottom = Math.min(visibleBottom, bodyBottom);
+
+		if (borderBottom < this.height - 16) {
+			graphics.fill(x, borderBottom, x + width, borderBottom + 2, BASE_50);
 		}
 
-		// Border on top of everything so rows never bleed outside the window.
-		int bottom = Math.min(visibleBottom, panel.contentBottom + 3);
-		graphics.fill(x, headerY, x + 1, bottom, COLOR_ACCENT);
-		graphics.fill(x + PANEL_WIDTH - 1, headerY, x + PANEL_WIDTH, bottom, COLOR_ACCENT);
-		graphics.fill(x, bottom - 1, x + PANEL_WIDTH, bottom, COLOR_ACCENT);
+		graphics.fill(x, panel.y + HEADER_H - 2, x + 1, borderBottom, ACCENT);
+		graphics.fill(x + width - 1, panel.y + HEADER_H - 2, x + width, borderBottom, ACCENT);
+		graphics.fill(x, borderBottom - 1, x + width, borderBottom, ACCENT);
+
+		// Scroll indicator.
+		int contentHeight = rowsHeight(panel);
+
+		if (contentHeight > visibleBottom - bodyTop) {
+			float ratio = (visibleBottom - bodyTop) / (float) contentHeight;
+			int barHeight = Math.max(8, Math.round(ratio * (borderBottom - bodyTop)));
+			int maxScroll = Math.max(1, contentHeight - (visibleBottom - bodyTop));
+			int offset = Math.round((panel.scroll / (float) maxScroll) * (borderBottom - bodyTop - barHeight));
+			graphics.fill(x + width - 2, bodyTop + offset, x + width - 1, bodyTop + offset + barHeight, ACCENT);
+		}
 	}
 
-	private void extractSettings(GuiGraphicsExtractor graphics, Row row, int x, int y, int height) {
-		graphics.fill(x + 1, y, x + PANEL_WIDTH - 1, y + height, 0xFF1B1B1B);
+	private void extractSettings(GuiGraphicsExtractor graphics, Row row, int x, int top, float expansion, int width) {
+		int height = Math.round(settingsHeight(row.module) * expansion);
+		graphics.fill(x + 1, top, x + width - 1, top + height, BASE_50);
+		graphics.fill(x + 1, top, x + 2, top + height, ACCENT);
 
-		int line = y + 1;
+		int line = top + 1;
 
 		for (Setting<?> setting : row.module.settings()) {
-			if (setting instanceof ColorSetting color) {
-				graphics.text(this.font, setting.label(), x + 8, line + 1, COLOR_TEXT, true);
-				graphics.fill(x + PANEL_WIDTH - 20, line + 1, x + PANEL_WIDTH - 8, line + 8, color.argb());
+			if (setting instanceof BoolSetting bool) {
+				graphics.text(this.font, bool.label(), x + 8, line + 4, TEXT_DIM, true);
+				extractSwitch(graphics, x + width - 26, line + 3, bool.get());
+			} else if (setting instanceof IntSetting integer) {
+				graphics.text(this.font, integer.label(), x + 8, line + 2, TEXT_DIM, true);
+				String value = Integer.toString(integer.getInt());
+				graphics.text(this.font, value, x + width - 8 - this.font.width(value), line + 2, TEXT, true);
+				extractSlider(graphics, x + 8, line + 11, width - 16, rangeOf(integer), integer.getInt());
+			} else if (setting instanceof ColorSetting color) {
+				graphics.text(this.font, color.label(), x + 8, line + 4, TEXT_DIM, true);
+				graphics.fill(x + width - 26, line + 4, x + width - 8, line + 11, color.argb());
+				outline(graphics, x + width - 26, line + 4, 18, 7, 0x66FFFFFF);
 			} else {
-				String label = setting.label() + ": " + valueLabel(setting);
-				graphics.text(this.font, label, x + 8, line + 1, COLOR_TEXT, true);
+				graphics.text(this.font, setting.label(), x + 8, line + 4, TEXT_DIM, true);
 			}
 
-			line += LINE_HEIGHT;
+			line += SETTING_H;
 		}
 	}
 
-	private int settingsHeight(Module module) {
-		return module.settings().size() * LINE_HEIGHT + 2;
+	private void extractSwitch(GuiGraphicsExtractor graphics, int x, int y, boolean on) {
+		int width = 18;
+		int height = 8;
+		graphics.fill(x, y, x + width, y + height, on ? ACCENT : 0xFF3A3A3A);
+		int knobX = on ? x + width - 7 : x + 1;
+		graphics.fill(knobX, y + 1, knobX + 6, y + height - 1, TEXT);
 	}
 
-	private String valueLabel(Setting<?> setting) {
-		if (setting instanceof BoolSetting bool) {
-			return bool.get() ? "ON" : "OFF";
-		}
-
-		if (setting instanceof IntSetting integer) {
-			return Integer.toString(integer.getInt());
-		}
-
-		return setting.valueLabel();
+	private void extractSlider(GuiGraphicsExtractor graphics, int x, int y, int width, int[] range, int value) {
+		graphics.fill(x, y - 1, x + width, y + 1, 0x66000000);
+		float progress = (value - range[0]) / (float) Math.max(1, range[1] - range[0]);
+		int filled = Math.round(width * Mth.clamp(progress, 0, 1));
+		graphics.fill(x, y - 1, x + filled, y + 1, ACCENT);
+		// LiquidBounce's noUi-handle: a 12px round dot on a 2px track.
+		int dotX = x + filled;
+		graphics.fill(dotX - 2, y - 3, dotX + 2, y + 3, TEXT);
 	}
 
-	private String keyLabel(Module module) {
-		if (module.keyIsMouse()) {
-			return "M" + module.key();
+	private void extractHudEditor(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		int x = (this.width - 220) / 2;
+		int y = 40;
+		graphics.fill(x, y, x + 220, y + 110, BASE_90);
+		graphics.fill(x, y, x + 220, y + 2, ACCENT);
+		graphics.fill(x, y + 108, x + 220, y + 110, ACCENT);
+		graphics.text(this.font, "HUD Editor", x + 8, y + 8, TEXT, true);
+
+		int line = y + 26;
+
+		for (Module module : ModuleManager.all()) {
+			if (!(module instanceof ru.arena.educlient.client.module.HudModule) || !module.isEnabled()) {
+				continue;
+			}
+
+			graphics.fill(x + 6, line, x + 214, line + 14, BASE_50);
+			graphics.text(this.font, module.name(), x + 10, line + 3, TEXT, true);
+			graphics.text(this.font, "< drag >", x + 160, line + 3, TEXT_DIM, true);
+			line += 16;
+
+			if (line > y + 90) {
+				break;
+			}
 		}
 
-		return InputConstants.Type.KEYBOARD.getOrCreate(module.key()).getDisplayName().getString();
+		if (line == y + 26) {
+			graphics.text(this.font, "No HUD elements enabled", x + 8, line + 3, TEXT_DIM, true);
+		}
+
+		this.pickerPanel = null;
 	}
 
-	private static String titleCase(ModuleCategory category) {
-		String raw = Component.translatable(category.translationKey()).getString();
-		return raw.isEmpty() ? category.name() : raw;
+	private void extractPicker(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+		if (picker == null) {
+			return;
+		}
+
+		int px = picker.x;
+		int py = picker.y;
+
+		// Drop shadow, panel, accent header.
+		graphics.fill(px - 1, py - 1, px + ColorEditor.WIDTH + 1, py + ColorEditor.HEIGHT + 1, BASE_50);
+		graphics.fill(px, py, px + ColorEditor.WIDTH, py + ColorEditor.HEIGHT, 0xF2000000);
+		graphics.fill(px, py, px + ColorEditor.WIDTH, py + 12, ACCENT);
+		graphics.text(this.font, "Colour", px + 6, py + 3, TEXT, true);
+		String hex = pickerSetting.hex();
+		graphics.text(this.font, hex, px + ColorEditor.WIDTH - 6 - this.font.width(hex), py + 3, TEXT, true);
+		graphics.text(this.font, "x", px + ColorEditor.WIDTH - 16, py + 3, TEXT_DIM, true);
+
+		// Saturation / value square.
+		int svX = px + 6;
+		int svY = py + 18;
+		int svW = 66;
+		int svH = 66;
+
+		for (int i = 0; i < svH; i += 2) {
+			float value = 1.0f - i / (float) (svH - 1);
+			for (int j = 0; j < svW; j += 2) {
+				float saturation = j / (float) (svW - 1);
+				int cell = hsvToRgb(picker.hue, saturation, value);
+				graphics.fill(svX + j, svY + i, svX + j + 2, svY + i + 2, 0xFF000000 | cell);
+			}
+		}
+
+		outline(graphics, svX - 1, svY - 1, svW + 2, svH + 2, 0x88FFFFFF);
+		int cursorX = svX + Math.round(picker.saturation * (svW - 1));
+		int cursorY = svY + Math.round((1.0f - picker.value) * (svH - 1));
+		outline(graphics, cursorX - 2, cursorY - 2, 5, 5, 0xFFFFFFFF);
+		outline(graphics, cursorX - 3, cursorY - 3, 7, 7, 0x88000000);
+
+		// Hue strip, 12 stepped bands like a real hue bar.
+		int hueX = svX + svW + 8;
+		int hueY = svY;
+		int hueW = 10;
+		int hueH = svH;
+
+		for (int i = 0; i < hueH; i++) {
+			float hue = i / (float) (hueH - 1) * 360.0f;
+			graphics.fill(hueX, hueY + i, hueX + hueW, hueY + i + 1, 0xFF000000 | hsvToRgb(hue, 1.0f, 1.0f));
+		}
+
+		outline(graphics, hueX - 1, hueY - 1, hueW + 2, hueH + 2, 0x88FFFFFF);
+		int hueCursorY = hueY + Math.round(picker.hue / 360.0f * (hueH - 1));
+		graphics.fill(hueX - 2, hueCursorY - 1, hueX + hueW + 2, hueCursorY + 1, 0xFFFFFFFF);
+
+		// Preview + hex string for quick reading.
+		int previewY = svY + svH + 8;
+		graphics.fill(svX, previewY, svX + 30, previewY + 10, pickerSetting.argb());
+		outline(graphics, svX, previewY, 30, 10, 0x66FFFFFF);
+
+		// Palette row: quick picks under the preview.
+		int paletteY = previewY + 14;
+		int cellW = 10;
+		int count = ColorEditor.PALETTE.length;
+
+		for (int i = 0; i < count; i++) {
+			int cellX = svX + i * (cellW + 1);
+			graphics.fill(cellX, paletteY, cellX + cellW, paletteY + 8, 0xFF000000 | ColorEditor.PALETTE[i]);
+		}
+
+		graphics.text(this.font, "LMB pick, drag = swatch, ESC close", px + 6, py + ColorEditor.HEIGHT - 10, TEXT_DIM, true);
 	}
 
 	// ------------------------------------------------------------------
@@ -281,42 +488,67 @@ public class ClickGuiScreen extends Screen {
 
 		double mouseX = event.x();
 		double mouseY = event.y();
-		int button = event.button() - 1; // SDL reports 1-based buttons: 1 = left
 
-		if (button != 0 && button != 1) {
+		// Tabs first: they are always on top.
+		int tabWidth = 0;
+
+		for (String tab : TAB_NAMES) {
+			tabWidth += this.font.width(tab) + 18;
+		}
+
+		int tabX = (this.width - tabWidth) / 2 - 4;
+
+		if (mouseY >= 2 && mouseY < 2 + TAB_H) {
+			int cursor = tabX;
+
+			for (int i = 0; i < TAB_NAMES.length; i++) {
+				int width = this.font.width(TAB_NAMES[i]) + 18;
+
+				if (mouseX >= cursor && mouseX < cursor + width) {
+					activeTab = i;
+					return true;
+				}
+
+				cursor += width;
+			}
+		}
+
+		if (activeTab == 1) {
 			return false;
 		}
 
-		for (PanelState panel : PANELS) {
-			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_WIDTH
-					&& mouseY >= panel.y && mouseY <= panel.y + HEADER_HEIGHT) {
+		// Colour picker gets the click before anything under it.
+		if (picker != null && handlePickerClick(mouseX, mouseY, event.button() - 1)) {
+			return true;
+		}
+
+		for (PanelState panel : panels) {
+			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_W
+					&& mouseY >= panel.y && mouseY <= panel.y + HEADER_H - 2) {
 				panel.dragging = true;
-				panel.dragOffsetX = (int) (mouseX - panel.x);
-				panel.dragOffsetY = (int) (mouseY - panel.y);
+				panel.grabX = (int) (mouseX - panel.x);
+				panel.grabY = (int) (mouseY - panel.y);
 				return true;
 			}
 		}
 
 		for (Row row : rows) {
-			int x = row.panel.x;
+			int panelX = row.panel.x;
 
-			if (mouseX < x || mouseX > x + PANEL_WIDTH) {
+			if (mouseX < panelX || mouseX > panelX + PANEL_W || mouseY < row.top || mouseY >= row.bottom) {
 				continue;
 			}
 
-			if (mouseY >= row.y && mouseY < row.y + ROW_HEIGHT) {
-				// Left edge of the key area starts bind capture, the chevron
-				// expands settings, everywhere else toggles the module.
-				if (mouseX >= x + PANEL_WIDTH - 11) {
+			if (mouseY < row.top + ROW_H) {
+				if (mouseX >= panelX + PANEL_W - 12) {
 					if (!row.module.settings().isEmpty()) {
 						openModule = openModule == row.module ? null : row.module;
-						layoutRows();
 					}
 
 					return true;
 				}
 
-				if (mouseX >= x + PANEL_WIDTH - 26) {
+				if (mouseX <= panelX + 22) {
 					bindingModule = bindingModule == row.module ? null : row.module;
 					return true;
 				}
@@ -326,26 +558,23 @@ public class ClickGuiScreen extends Screen {
 				return true;
 			}
 
-			int settingsTop = row.y + ROW_HEIGHT;
-			int settingsBottom = settingsTop + Math.round(settingsHeight(row.module) * row.expansion);
-
-			if (openModule == row.module && mouseY >= settingsTop && mouseY < settingsBottom) {
-				return handleSettingClick(row.module, x, settingsTop, mouseX, mouseY, button == 1);
-			}
+			return handleSettingClick(row, panelX, mouseX, mouseY);
 		}
 
 		return false;
 	}
 
-	private boolean handleSettingClick(Module module, int x, int top, double mouseX, double mouseY, boolean rightClick) {
-		int line = top + 1;
+	private boolean handleSettingClick(Row row, int panelX, double mouseX, double mouseY) {
+		int line = row.top + ROW_H + 1;
 
-		for (Setting<?> setting : module.settings()) {
-			if (mouseY >= line && mouseY < line + LINE_HEIGHT) {
+		for (Setting<?> setting : row.module.settings()) {
+			if (mouseY >= line && mouseY < line + SETTING_H) {
 				if (setting instanceof ColorSetting color) {
-					color.cycle();
+					openPicker(color, panelX + PANEL_W + 4, (int) mouseY);
 				} else if (setting instanceof IntSetting integer) {
-					integer.step(rightClick ? -1 : 1);
+					int[] range = rangeOf(integer);
+					double ratio = (mouseX - (panelX + 8)) / (double) (PANEL_W - 16);
+					integer.set((int) Math.round(Mth.clamp(ratio, 0, 1) * (range[1] - range[0]) + range[0]));
 				} else {
 					setting.cycle();
 				}
@@ -354,47 +583,134 @@ public class ClickGuiScreen extends Screen {
 				return true;
 			}
 
-			line += LINE_HEIGHT;
+			line += SETTING_H;
 		}
 
 		return false;
 	}
 
-	/** Wheel scrolls the panel under the cursor. */
-	@Override
-	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
-		if (super.mouseScrolled(mouseX, mouseY, horizontal, vertical)) {
+	private void openPicker(ColorSetting setting, int x, int y) {
+		this.pickerSetting = setting;
+		this.picker = new ColorEditor(setting);
+		this.picker.x = Math.min(x, this.width - ColorEditor.WIDTH - 4);
+		this.picker.y = Math.min(y, this.height - ColorEditor.HEIGHT - 16);
+	}
+
+	/** Internal HSV state of the picker. */
+	private static final class ColorEditor {
+		static final int WIDTH = 96;
+		static final int HEIGHT = 132;
+		static final int[] PALETTE = {
+				0xFF5555, 0xFF9A3C, 0xFFD75F, 0xA0FF4B, 0x4BFF7A, 0x3CFFC8,
+				0x4BD2FF, 0x4B7CFF, 0x8A4BFF, 0xFF4BEA, 0xFF8FCB
+		};
+
+		float hue;
+		float saturation;
+		float value;
+		int x;
+		int y;
+
+		ColorEditor(ColorSetting setting) {
+			this.hue = setting.hue();
+			this.saturation = setting.saturation();
+			this.value = setting.valueBrightness();
+		}
+	}
+
+	private boolean handlePickerClick(double mouseX, double mouseY, int button) {
+		int svX = picker.x + 6;
+		int svY = picker.y + 18;
+		int svW = 66;
+		int svH = 66;
+		int hueX = svX + svW + 8;
+
+		// Close button.
+		if (mouseY >= picker.y && mouseY < picker.y + 12 && mouseX >= picker.x + ColorEditor.WIDTH - 18) {
+			closePicker();
 			return true;
 		}
 
-		for (PanelState panel : PANELS) {
-			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_WIDTH
-					&& mouseY >= panel.y && mouseY <= this.height) {
-				panel.scroll = (int) Mth.clamp(panel.scroll - vertical * 12, 0, maxScroll(panel));
+		if (mouseX >= svX && mouseX <= svX + svW && mouseY >= svY && mouseY <= svY + svH) {
+			updateSv(mouseX, mouseY);
+			return true;
+		}
+
+		if (mouseX >= hueX && mouseX <= hueX + 10 && mouseY >= svY && mouseY <= svY + svH) {
+			picker.hue = (float) Mth.clamp((mouseY - svY) / (double) (svH - 1), 0, 1) * 360.0f;
+			applyPicker();
+			return true;
+		}
+
+		// Palette swatches.
+		int paletteY = svY + svH + 8 + 14;
+
+		if (mouseY >= paletteY && mouseY < paletteY + 8 && mouseX >= svX && mouseX < svX + 11 * 11) {
+			int index = (int) ((mouseX - svX) / 11);
+
+			if (index >= 0 && index < ColorEditor.PALETTE.length) {
+				pickerSetting.set(Integer.valueOf(ColorEditor.PALETTE[index]));
+				picker.hue = pickerSetting.hue();
+				picker.saturation = pickerSetting.saturation();
+				picker.value = pickerSetting.valueBrightness();
+				ClientConfig.save();
+			}
+
+			return true;
+		}
+
+		return false;
+	}
+
+	private void updateSv(double mouseX, double mouseY) {
+		int svX = picker.x + 6;
+		int svY = picker.y + 18;
+		picker.saturation = (float) Mth.clamp((mouseX - svX) / 65.0, 0, 1);
+		picker.value = 1.0f - (float) Mth.clamp((mouseY - svY) / 65.0, 0, 1);
+		applyPicker();
+	}
+
+	private void applyPicker() {
+		if (picker == null || pickerSetting == null) {
+			return;
+		}
+
+		pickerSetting.setHsv(picker.hue, picker.saturation, picker.value);
+		ClientConfig.save();
+	}
+
+	private void closePicker() {
+		picker = null;
+		pickerSetting = null;
+	}
+
+	@Override
+	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
+		if (picker != null && event.button() - 1 == 0) {
+			int svX = picker.x + 6;
+			int svY = picker.y + 18;
+
+			if (event.x() >= svX && event.x() <= svX + 66 && event.y() >= svY && event.y() <= svY + 66) {
+				updateSv(event.x(), event.y());
+				return true;
+			}
+		}
+
+		for (PanelState panel : panels) {
+			if (panel.dragging) {
+				panel.x = (int) Mth.clamp(event.x() - panel.grabX, 0, this.width - PANEL_W);
+				panel.y = (int) Mth.clamp(event.y() - panel.grabY, 20, this.height - 40);
 				layoutRows();
 				return true;
 			}
 		}
 
-		return false;
-	}
-
-	private int maxScroll(PanelState panel) {
-		int content = 0;
-
-		for (Row row : rows) {
-			if (row.panel == panel) {
-				content += ROW_HEIGHT + Math.round(settingsHeight(row.module) * row.expansion);
-			}
-		}
-
-		int visible = this.height - 14 - (panel.y + HEADER_HEIGHT + 2);
-		return Math.max(0, content - Math.max(visible, 0));
+		return super.mouseDragged(event, deltaX, deltaY);
 	}
 
 	@Override
 	public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
-		for (PanelState panel : PANELS) {
+		for (PanelState panel : panels) {
 			panel.dragging = false;
 		}
 
@@ -402,17 +718,19 @@ public class ClickGuiScreen extends Screen {
 	}
 
 	@Override
-	public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double deltaX, double deltaY) {
-		for (PanelState panel : PANELS) {
-			if (panel.dragging) {
-				panel.x = (int) Mth.clamp(event.x() - panel.dragOffsetX, 0, this.width - PANEL_WIDTH);
-				panel.y = (int) Mth.clamp(event.y() - panel.dragOffsetY, 0, this.height - 24);
-				layoutRows();
+	public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+		if (super.mouseScrolled(mouseX, mouseY, horizontal, vertical)) {
+			return true;
+		}
+
+		for (PanelState panel : panels) {
+			if (mouseX >= panel.x && mouseX <= panel.x + PANEL_W && mouseY >= panel.y) {
+				panel.scroll = (int) Mth.clamp(panel.scroll - vertical * 10, 0, maxScroll(panel));
 				return true;
 			}
 		}
 
-		return super.mouseDragged(event, deltaX, deltaY);
+		return false;
 	}
 
 	@Override
@@ -430,6 +748,11 @@ public class ClickGuiScreen extends Screen {
 		}
 
 		if (event.key() == InputConstants.KEY_ESCAPE) {
+			if (picker != null) {
+				closePicker();
+				return true;
+			}
+
 			onClose();
 			return true;
 		}
@@ -440,6 +763,7 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public void onClose() {
 		bindingModule = null;
+		closePicker();
 		ClientConfig.save();
 		super.onClose();
 	}
@@ -447,5 +771,109 @@ public class ClickGuiScreen extends Screen {
 	@Override
 	public boolean isPauseScreen() {
 		return false;
+	}
+
+	// ------------------------------------------------------------------
+	// Helpers
+	// ------------------------------------------------------------------
+
+	private int rowsHeight(PanelState panel) {
+		int height = 0;
+
+		for (Row row : rows) {
+			if (row.panel == panel) {
+				height += ROW_H + (openModule == row.module ? settingsHeight(row.module) : 0);
+			}
+		}
+
+		return height;
+	}
+
+	private int settingsHeight(Module module) {
+		return module.settings().size() * SETTING_H + 2;
+	}
+
+	private int maxScroll(PanelState panel) {
+		int body = this.height - 16 - (panel.y + HEADER_H + 2);
+		return Math.max(0, rowsHeight(panel) - Math.max(0, body));
+	}
+
+	private int[] rangeOf(IntSetting setting) {
+		return new int[] {setting.min(), setting.max()};
+	}
+
+	private String keyLabel(Module module) {
+		if (module.key() == -1) {
+			return "";
+		}
+
+		if (module.keyIsMouse()) {
+			return "M" + module.key();
+		}
+
+		String name = InputConstants.Type.KEYBOARD.getOrCreate(module.key()).getDisplayName().getString();
+		return name.length() > 4 ? name.substring(0, 4) : name;
+	}
+
+	private static String categoryName(ModuleCategory category) {
+		String key = Component.translatable(category.translationKey()).getString();
+		return key;
+	}
+
+	/** HSV to packed RGB; kept local so the picker has no external dependency. */
+	private static int hsvToRgb(float hue, float saturation, float value) {
+		float h = (hue % 360.0f + 360.0f) % 360.0f / 60.0f;
+		int sector = (int) Math.floor(h);
+		float f = h - sector;
+		float p = value * (1.0f - saturation);
+		float q = value * (1.0f - saturation * f);
+		float t = value * (1.0f - saturation * (1.0f - f));
+
+		float r;
+		float g;
+		float b;
+
+		switch (sector % 6) {
+			case 0 -> {
+				r = value;
+				g = t;
+				b = p;
+			}
+			case 1 -> {
+				r = q;
+				g = value;
+				b = p;
+			}
+			case 2 -> {
+				r = p;
+				g = value;
+				b = t;
+			}
+			case 3 -> {
+				r = p;
+				g = q;
+				b = value;
+			}
+			case 4 -> {
+				r = t;
+				g = p;
+				b = value;
+			}
+			default -> {
+				r = value;
+				g = p;
+				b = q;
+			}
+		}
+
+		return (Math.round(r * 255) << 16) | (Math.round(g * 255) << 8) | Math.round(b * 255);
+	}
+
+	/** 1px rectangle outline using four fills (GuiGraphicsExtractor has fill only). */
+	private static void outline(GuiGraphicsExtractor graphics, int x, int y, int width, int height, int color) {
+		graphics.fill(x, y, x + width, y + 1, color);
+		graphics.fill(x, y + height - 1, x + width, y + height, color);
+		graphics.fill(x, y, x + 1, y + height, color);
+		graphics.fill(x + width - 1, y, x + width, y + height, color);
 	}
 }

@@ -1,6 +1,6 @@
 package ru.arena.educlient.client.config;
 
-/** Integer setting with a minimum, a maximum and a step; cycles back to min. */
+/** Integer setting with a minimum, a maximum and a step. */
 public class IntSetting extends Setting<Integer> {
 	private final int min;
 	private final int max;
@@ -17,23 +17,20 @@ public class IntSetting extends Setting<Integer> {
 		return value;
 	}
 
+	/** Sets the value, clamped into the allowed range. */
+	public void set(int amount) {
+		value = Math.max(min, Math.min(max, amount));
+	}
+
+	public void step(int direction) {
+		int next = value + direction * step;
+		value = Math.max(min, Math.min(max, next));
+	}
+
 	@Override
 	public void cycle() {
 		int next = value + step;
 		value = next > max ? min : next;
-	}
-
-	/** Steps the value by {@code direction * step}, wrapping at the bounds. */
-	public void step(int direction) {
-		int next = value + direction * step;
-
-		if (next > max) {
-			next = min;
-		} else if (next < min) {
-			next = max;
-		}
-
-		value = next;
 	}
 
 	@Override
