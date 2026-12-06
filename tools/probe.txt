@@ -1,17 +1,19 @@
-# Regexes probed against decompiled Minecraft 26.3 sources (one per line, # = comment)
-getViewBob
-getFovModifier|fov\(\)
-public boolean isSprinting
-m_?getBob|bobView
-deltaMovement
-public float getYRot|yRot\(\)|setYRot
-getXRot|xRot\(\)
-class TooltipFlag|addTooltipLine|ItemTooltipCallback
-class Screen
-getSelectedSlot
-class Posestack|class PoseStack
-public void text\(|public int width\(
-public void fill\(|public void outline\(
-isPaused
-public boolean isPauseScreen
-keyReleased
+# Glow / outline / custom world rendering in 26.3
+getTeamColor
+RenderType\.outline|outline\(
+class RenderTypes
+static final RenderType [a-zA-Z]+
+debugFilledBox|debugLineStrip|debugQuads
+submitCustomGeometry
+class LevelRenderContext
+class ARGB
+colorFromFloat|opaque\(|color\(int
+class ItemEntity
+EntityType\.|getCategory\(\)
+class MobCategory
+MobCategory\.|Category\.(MONSTER|CREATURE|AMBIENT|WATER_CREATURE|MISC)
+getEntitiesOfClass|getEntities\(
+distanceToSqr
+class Level\b
+players\(\)
+interface RenderType
