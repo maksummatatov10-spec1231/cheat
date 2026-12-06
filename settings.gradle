@@ -14,4 +14,17 @@ pluginManagement {
 	}
 }
 
+// Project-level dependency repositories live here so they are resolved before
+// any repo.* helper; repository mode must be PREFER_SETTINGS for this to win.
+dependencyResolutionManagement {
+	repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+	repositories {
+		maven {
+			name = 'MavenCentralMirror'
+			url = 'https://maven-central-eu.storage-download.googleapis.com/maven2/'
+		}
+		mavenCentral()
+	}
+}
+
 rootProject.name = 'educlient'
