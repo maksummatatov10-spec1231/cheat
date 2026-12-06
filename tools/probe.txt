@@ -1,8 +1,6 @@
-MultiPlayerGameMode
-public .*GameMode .*\(\)
-new MultiPlayerGameMode
-swing\(InteractionHand
-SwingAnimation
-fallDistance
-getFallDistance
-double fallDistance
+InteractionHand.java
+SwingAnimation.java
+^import.*InteractionHand
+^import.*SwingAnimation
+public enum InteractionHand
+enum SwingAnimation
