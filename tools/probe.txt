@@ -1,13 +1,11 @@
-public interface Screen
-extends Screen
-class Screen
-mouseClicked\(
-mouseReleased\(
-mouseDragged\(
-mouseScrolled\(
-MouseButtonInfo\b.*\{
-record MouseButtonInfo
-class MouseButtonInfo
-double x\(\)
-boolean isLeftPressed
-getButtonInfo
+multiPlayerGameMode
+gameMode\(\)
+interactionManager
+class MultiPlayerGameMode
+attack\(final Player
+swing\(
+swingArm
+fallDistance
+getFallDistance
+setFallDistance
+class Minecraft
