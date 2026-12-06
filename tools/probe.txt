@@ -1,17 +1,13 @@
-mouseClicked
-mouseReleased
-mouseDragged
-mouseScrolled
-MouseButtonInfo
+public interface Screen
+extends Screen
+class Screen
+mouseClicked\(
+mouseReleased\(
+mouseDragged\(
+mouseScrolled\(
+MouseButtonInfo\b.*\{
 record MouseButtonInfo
-enum MouseButton
-InputWithModifiers
-charTyped
-isKeyDown
-LevelRenderEvents
-class LevelRenderContext
-RenderLevelStageEvent
-class ARGB
-public static int opaque
-extractRenderState\(
-GuiGraphicsExtractor
+class MouseButtonInfo
+double x\(\)
+boolean isLeftPressed
+getButtonInfo
