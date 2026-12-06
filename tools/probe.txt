@@ -1,19 +1,15 @@
-# Glow / outline / custom world rendering in 26.3
-getTeamColor
-RenderType\.outline|outline\(
-class RenderTypes
-static final RenderType [a-zA-Z]+
-debugFilledBox|debugLineStrip|debugQuads
-submitCustomGeometry
-class LevelRenderContext
-class ARGB
-colorFromFloat|opaque\(|color\(int
-class ItemEntity
-EntityType\.|getCategory\(\)
-class MobCategory
-MobCategory\.|Category\.(MONSTER|CREATURE|AMBIENT|WATER_CREATURE|MISC)
-getEntitiesOfClass|getEntities\(
-distanceToSqr
-class Level\b
-players\(\)
-interface RenderType
+class MouseButtonEvent
+record MouseButtonEvent
+MouseButtonEvent(
+boolean mouseClicked(
+boolean mouseDragged(
+boolean mouseReleased(
+boolean mouseScrolled(
+boolean keyPressed(
+boolean charTyped(
+class KeyEvent
+record KeyEvent
+boolean isPauseScreen(
+void submitCustomGeometry(
+public static int opaque(
+outlineColor
